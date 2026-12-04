@@ -32,13 +32,12 @@ public final class ModeIcons {
     public static MutableComponent sprite(String tierlist, String mode) {
         if (mode == null) return null;
         String glyph;
-        if (STYLE_VANILLA.equals(MultiTiersConfig.get().modeIconStyle)) {
+        String style = MultiTiersConfig.get().modeIconStyle;
+        if (STYLE_VANILLA.equals(style) || STYLE_CLASSIC.equals(style)) {
             String key = alias(mode);
-            // OGV is SubTiers' vanilla: it has its own icon (golden apple), unlike crystal vanilla.
+            // OGV is SubTiers' vanilla: it has its own icon and color, unlike crystal vanilla.
             boolean ogv = mode.equalsIgnoreCase("OGV") || (key.equals("VANILLA") && tierlist != null && canonicalTierlist(tierlist).equals("subtiers"));
-            glyph = ClassicIconGlyphs.GLYPHS.get(ogv ? "OGV" : key);
-        } else if (STYLE_CLASSIC.equals(MultiTiersConfig.get().modeIconStyle)) {
-            glyph = MinimalIconGlyphs.GLYPHS.get(alias(mode));
+            glyph = (STYLE_VANILLA.equals(style) ? ClassicIconGlyphs.GLYPHS : MinimalIconGlyphs.GLYPHS).get(ogv ? "OGV" : key);
         } else {
             if (!tierlistStyle() || tierlist == null) return null;
             glyph = ModeIconGlyphs.GLYPHS.get(canonicalTierlist(tierlist) + "|" + alias(mode));
