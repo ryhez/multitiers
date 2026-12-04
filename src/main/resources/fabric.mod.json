@@ -1,0 +1,43 @@
+{
+	"schemaVersion": 1,
+	"id": "multitiers",
+	"version": "${version}",
+	"name": "MultiTiers",
+	"description": "Look up & display player's PvP tiers: 9 tierlists in one.",
+	"authors": [
+		"Tsuyorei",
+		"raychz"
+	],
+	"license": "GPL-3.0-only",
+	"icon": "assets/multitiers/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"com.multitiers.MultiTiers"
+		],
+		"client": [
+			"com.multitiers.client.MultiTiersClient"
+		],
+		"modmenu": [
+			"com.multitiers.client.MultiTiersModMenu"
+		],
+		"oneconfig:toggle": [
+			"com.multitiers.client.MultiTiersOneConfigToggle"
+		]
+	},
+	"mixins": [
+		{
+			"config": "multitiers.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

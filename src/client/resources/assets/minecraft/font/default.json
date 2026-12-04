@@ -1,0 +1,913 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mctiers_vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd00"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mctiers_uhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd01"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mctiers_dpot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd02"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mctiers_npot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd03"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mctiers_smp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd04"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mctiers_sword.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd05"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mctiers_axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd06"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mctiers_mace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd07"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mctiers_spearmace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd08"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvptiers_vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd09"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvptiers_sword.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd0a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvptiers_uhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd0b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvptiers_dpot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd0c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvptiers_npot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd0d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvptiers_smp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd0e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvptiers_axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd0f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvptiers_mace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd10"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_sword.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd11"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd12"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_mace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd13"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_spearmace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd14"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_uhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd15"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_npot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd16"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_dpot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd17"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_smp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd18"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_dsmp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd19"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd1a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_cart.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd1b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/pvphq_creeper.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd1c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd1d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_sword.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd1e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_spearmace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd1f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_mace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd20"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_earlygame.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd21"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd22"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_lategame.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd23"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_dpot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd24"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_dsmp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd25"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_creeper.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd26"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_npot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd27"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_cart.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd28"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_smp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd29"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_bow.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd2a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_uhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd2b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mcpvp_smpblitz.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd2c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd2d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_diacrystal.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd2e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_cart.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd2f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_debuff.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd30"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_elytra.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd31"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_speed.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd32"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_creeper.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd33"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_manhunt.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd34"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_dsmp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd35"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_bow.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd36"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_bed.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd37"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/subtiers_trident.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd38"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_sword.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd39"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_op.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd3a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_npot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd3b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_dpot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd3c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd3d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_uhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd3e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_mace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd3f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_diaop.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd40"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd41"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/mytiers_smp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd42"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_spearmace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd43"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_elytraspear.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd44"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_modernsmp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd45"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_smp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd46"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_diaop.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd47"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_spleef.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd48"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_pufferfish.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd49"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_uhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd4a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_cart.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd4b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd4c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd4d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/novatiers_elytra.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd4e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd4f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_sword.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd50"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_npot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd51"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_dpot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd52"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_uhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd53"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_smp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd54"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_op.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd55"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_mace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd56"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd57"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/cistiers_spearmace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd58"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_mace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd59"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_spearmace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd5a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_sword.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd5b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd5c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_uhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd5d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_smp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd5e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_npot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd5f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_op.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd60"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_suhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd61"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd62"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_creeper.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd63"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/modeicons/atiers_dsmp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udd64"
+      ]
+    }
+  ]
+}

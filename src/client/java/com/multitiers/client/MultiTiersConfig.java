@@ -1,0 +1,142 @@
+package com.multitiers.client;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Persistent client-side settings for MultiTiers. */
+public final class MultiTiersConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("multitiers.json");
+    private static volatile MultiTiersConfig INSTANCE;
+    private static final ExecutorService SAVE_EXECUTOR = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "MultiTiers-config-save");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    public boolean tierTaggerEnabled = true;
+    public boolean showModeIcon = true;
+    /** Mode icons in the TAB list. */
+    public boolean showModeIconInTab = true;
+    /** classic: original Unicode glyphs, tierlist: each tierlist's own colored icon. */
+    public String modeIconStyle = "tierlist";
+    /** 2: tierlist icons became the default; older files saved "classic" without the user choosing it. */
+    public int configVersion = 0; // 0 when missing from an old file; normalize() migrates and sets 2
+    public boolean showTierInTab = true;
+    public boolean showTierInChat = true;
+    public boolean dynamicTierSeparator = true;
+    /** Show each selected mode's peak tier next to player names instead of its current tier. */
+    public boolean showPeakTierInNametag = false;
+    /** selected, adaptive_highest, absolute_highest */
+    public String displayedTier = "adaptive_highest";
+    /** classic: RLT1, modern: (R) LT1 */
+    public String retiredVisual = "classic";
+    public String leftTierlist = "MCTiers";
+    public String rightTierlist = "PvPTiers";
+    public String leftMode = "";
+    public String rightMode = "";
+    /** Independent priority orders for the left and right sides of the nametag. */
+    public List<String> leftPriorityOrder = defaultTierlists();
+    public List<String> rightPriorityOrder = defaultTierlists();
+    /** Selected mode for each tierlist, independently on each side. */
+    public Map<String, String> leftModes = new LinkedHashMap<>();
+    public Map<String, String> rightModes = new LinkedHashMap<>();
+    /** Per-side visibility switches for tierlists in nametag priority selection. */
+    public Map<String, Boolean> leftTierlistsEnabled = new LinkedHashMap<>();
+    public Map<String, Boolean> rightTierlistsEnabled = new LinkedHashMap<>();
+    /** User tier colors (ARGB) keyed by tier, e.g. "HT1"; tiers not listed use the defaults. */
+    public Map<String, Integer> tierColors = new LinkedHashMap<>();
+
+    public static List<String> defaultTierlists() {
+        return new ArrayList<>(List.of("MCTiers", "PvPTiers", "PvPHQ", "MCPvP", "SubTiers", "NovaTiers", "CisTiers", "ATiers", "MyTiers"));
+    }
+
+    public void normalize() {
+        List<String> defaults = defaultTierlists();
+        if (leftPriorityOrder == null || leftPriorityOrder.isEmpty()) leftPriorityOrder = new ArrayList<>(defaults);
+        if (rightPriorityOrder == null || rightPriorityOrder.isEmpty()) rightPriorityOrder = new ArrayList<>(defaults);
+        leftPriorityOrder = normalizeOrder(leftPriorityOrder, defaults);
+        rightPriorityOrder = normalizeOrder(rightPriorityOrder, defaults);
+        if (leftModes == null) leftModes = new LinkedHashMap<>();
+        if (rightModes == null) rightModes = new LinkedHashMap<>();
+        if (leftTierlistsEnabled == null) leftTierlistsEnabled = new LinkedHashMap<>();
+        if (rightTierlistsEnabled == null) rightTierlistsEnabled = new LinkedHashMap<>();
+        if (tierColors == null) tierColors = new LinkedHashMap<>();
+        if (configVersion < 2) {
+            modeIconStyle = "tierlist";
+            configVersion = 2;
+        }
+        if (configVersion < 3) {
+            // 3: TAB icons were briefly off by default while they left a shadow; the font fix restores them.
+            showModeIconInTab = true;
+            configVersion = 3;
+        }
+        if (!"classic".equals(modeIconStyle)) modeIconStyle = "tierlist";
+        // Migrate the previous single-tierlist settings without discarding the user's choice.
+        if (leftMode != null && !leftMode.isBlank()) leftModes.putIfAbsent(leftTierlist, leftMode);
+        if (rightMode != null && !rightMode.isBlank()) rightModes.putIfAbsent(rightTierlist, rightMode);
+    }
+
+    private static List<String> normalizeOrder(List<String> existing, List<String> defaults) {
+        List<String> result = new ArrayList<>();
+        for (String item : existing) {
+            for (String valid : defaults) if (valid.equalsIgnoreCase(item) && !result.contains(valid)) result.add(valid);
+        }
+        for (String item : defaults) if (!result.contains(item)) result.add(item);
+        return result;
+    }
+
+    private MultiTiersConfig() {}
+
+    public static MultiTiersConfig get() {
+        MultiTiersConfig current = INSTANCE;
+        if (current == null) {
+            synchronized (MultiTiersConfig.class) {
+                current = INSTANCE;
+                if (current == null) {
+                    load();
+                    current = INSTANCE;
+                }
+            }
+        }
+        return current;
+    }
+
+    public static synchronized void load() {
+        try {
+            if (Files.exists(FILE)) {
+                MultiTiersConfig loaded = GSON.fromJson(Files.readString(FILE), MultiTiersConfig.class);
+                INSTANCE = loaded == null ? new MultiTiersConfig() : loaded;
+            } else INSTANCE = new MultiTiersConfig();
+            INSTANCE.normalize();
+        } catch (Exception exception) {
+            INSTANCE = new MultiTiersConfig();
+        }
+    }
+
+    public synchronized void save() {
+        normalize();
+        // Serialize on the client thread to capture a consistent snapshot, but do disk I/O
+        // on a dedicated worker so a UI click never waits for the filesystem.
+        String snapshot = GSON.toJson(this);
+        SAVE_EXECUTOR.execute(() -> {
+            try {
+                Files.createDirectories(FILE.getParent());
+                Files.writeString(FILE, snapshot);
+            } catch (IOException exception) {
+                System.err.println("[MultiTiers] Could not save config: " + exception.getMessage());
+            }
+        });
+    }
+}
