@@ -23,6 +23,12 @@ public final class ModeIcons {
     // The glyphs live in minecraft:default (supplementary private-use code points few packs touch), so
     // the icon renders in the same font as the name beside it; a separate font left a shadow in TAB.
     private static final Style SPRITE_STYLE = Style.EMPTY.withColor(TextColor.fromRgb(0xFFFFFF));
+    // Classic icons have their own 3D side: Minecraft's text shadow (TAB, chat, shadowed labels) is
+    // switched off for them with a fully transparent shadow color (shadow_color exists since 1.21.4).
+    //? if >=1.21.4 {
+    private static final Style CLASSIC_STYLE = SPRITE_STYLE.withShadowColor(0);
+    //?} else
+    //private static final Style CLASSIC_STYLE = SPRITE_STYLE;
 
     public static boolean tierlistStyle() {
         return STYLE_TIERLIST.equals(MultiTiersConfig.get().modeIconStyle);
@@ -44,7 +50,8 @@ public final class ModeIcons {
             if (!tierlistStyle() || tierlist == null) return null;
             glyph = ModeIconGlyphs.GLYPHS.get(canonicalTierlist(tierlist) + "|" + alias(mode));
         }
-        return glyph == null ? null : Component.literal(glyph).setStyle(SPRITE_STYLE);
+        if (glyph == null) return null;
+        return Component.literal(glyph).setStyle(STYLE_VANILLA.equals(style) ? CLASSIC_STYLE : SPRITE_STYLE);
     }
 
     /** "MCTiers", "mctier" and "MC Tiers" all map to the generated key "mctiers". */

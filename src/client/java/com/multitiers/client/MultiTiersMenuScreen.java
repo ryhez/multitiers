@@ -531,6 +531,8 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
 
     // ---- Input ----
 
+    @Override protected boolean popupOpen() { return openChoice != null || priorities.popupOpen(); }
+
     @Override protected boolean contentClicked(double mx, double my, int button, Rect area) {
         if (hexField != null && hexField.visible && inside(mx, my, hexX - 3, hexY - 3, 62, 16)) {
             setFocused(hexField);

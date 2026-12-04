@@ -1019,7 +1019,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/vanilla.png",
+      "file": "multitiers:font/minimalicons/suhc.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1028,7 +1028,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/ogv.png",
+      "file": "multitiers:font/minimalicons/vanilla.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1037,7 +1037,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/uhc.png",
+      "file": "multitiers:font/minimalicons/ogv.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1046,7 +1046,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/dpot.png",
+      "file": "multitiers:font/minimalicons/uhc.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1055,7 +1055,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/npot.png",
+      "file": "multitiers:font/minimalicons/dpot.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1064,7 +1064,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/smp.png",
+      "file": "multitiers:font/minimalicons/npot.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1073,7 +1073,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/sword.png",
+      "file": "multitiers:font/minimalicons/smp.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1082,7 +1082,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/axe.png",
+      "file": "multitiers:font/minimalicons/sword.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1091,7 +1091,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/op.png",
+      "file": "multitiers:font/minimalicons/axe.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1100,7 +1100,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/diaop.png",
+      "file": "multitiers:font/minimalicons/op.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1109,7 +1109,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/diacrystal.png",
+      "file": "multitiers:font/minimalicons/diaop.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1118,7 +1118,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/speed.png",
+      "file": "multitiers:font/minimalicons/diacrystal.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1127,7 +1127,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/manhunt.png",
+      "file": "multitiers:font/minimalicons/speed.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1136,7 +1136,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/bow.png",
+      "file": "multitiers:font/minimalicons/manhunt.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1145,7 +1145,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/trident.png",
+      "file": "multitiers:font/minimalicons/bow.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1154,11 +1154,20 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/minimalicons/pufferfish.png",
+      "file": "multitiers:font/minimalicons/trident.png",
       "ascent": 7,
       "height": 8,
       "chars": [
         "\udb93\udf1b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/minimalicons/pufferfish.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\udf1c"
       ]
     },
     {
@@ -1379,7 +1388,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/classicicons/sword.png",
+      "file": "multitiers:font/classicicons/suhc.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1388,7 +1397,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/classicicons/trident.png",
+      "file": "multitiers:font/classicicons/sword.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1397,7 +1406,7 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/classicicons/uhc.png",
+      "file": "multitiers:font/classicicons/trident.png",
       "ascent": 7,
       "height": 8,
       "chars": [
@@ -1406,11 +1415,20 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/classicicons/vanilla.png",
+      "file": "multitiers:font/classicicons/uhc.png",
       "ascent": 7,
       "height": 8,
       "chars": [
         "\udb93\ude1b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude1c"
       ]
     }
   ]

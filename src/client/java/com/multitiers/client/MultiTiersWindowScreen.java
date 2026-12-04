@@ -66,6 +66,8 @@ public abstract class MultiTiersWindowScreen extends Screen {
     /** Lets a page that holds several sections scroll to one instead of opening a new screen. */
     protected boolean showSection(Page target) { return false; }
     protected boolean contentClicked(double mx, double my, int button, Rect area) { return false; }
+    /** True while the page shows a dropdown: clicks then go to it alone, not to the search, nav or filter. */
+    protected boolean popupOpen() { return false; }
     protected boolean contentScrolled(double mouseX, double mouseY, double amount, Rect area) { return false; }
     protected void onFilterChanged() {}
 
@@ -252,6 +254,7 @@ public abstract class MultiTiersWindowScreen extends Screen {
         int button = click.button();
     //?} else
     //@Override public boolean mouseClicked(double mx, double my, int button) {
+        if (popupOpen()) { contentClicked(mx, my, button, content()); return true; }
         if (filterField != null) {
             Rect f = filterRect();
             if (inside(mx, my, f.x(), f.y(), f.w(), f.h())) {

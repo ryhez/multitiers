@@ -34,9 +34,10 @@ final class ClassicIconGlyphs {
             Map.entry("SPEARMACE", "\uDB93\uDE15"),
             Map.entry("SPEED", "\uDB93\uDE16"),
             Map.entry("SPLEEF", "\uDB93\uDE17"),
-            Map.entry("SWORD", "\uDB93\uDE18"),
-            Map.entry("TRIDENT", "\uDB93\uDE19"),
-            Map.entry("UHC", "\uDB93\uDE1A"),
-            Map.entry("VANILLA", "\uDB93\uDE1B")
+            Map.entry("SUHC", "\uDB93\uDE18"),
+            Map.entry("SWORD", "\uDB93\uDE19"),
+            Map.entry("TRIDENT", "\uDB93\uDE1A"),
+            Map.entry("UHC", "\uDB93\uDE1B"),
+            Map.entry("VANILLA", "\uDB93\uDE1C")
     );
 }

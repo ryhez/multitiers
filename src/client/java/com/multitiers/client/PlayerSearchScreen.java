@@ -789,12 +789,26 @@ public class PlayerSearchScreen extends Screen {
     private void drawModeIcon(GuiGraphics context, String tierlist, String mode, float centerX, float centerY) {
         Component sprite = ModeIcons.sprite(tierlist, mode);
         com.multitiers.client.compat.Compat.push(context);
+        if (sprite != null) {
+            // Icons are hard to read at text size: every style is drawn larger, around the same center.
+            com.multitiers.client.compat.Compat.translate(context, centerX, centerY - 3.66F);
+            com.multitiers.client.compat.Compat.scale(context, 1.7F);
+            // width() counts the 1 px gap after a glyph: centre on the picture itself
+            com.multitiers.client.compat.Compat.translate(context, -(font.width(sprite) - 1) / 2.0F, 0);
+            // Only Minimalist icons get Minecraft's text shadow here: tierlist icons stay flat (a shadow
+            // darkens their edges) and Classic icons already have their own 3D side.
+            boolean shadow = ModeIcons.STYLE_CLASSIC.equals(com.multitiers.client.MultiTiersConfig.get().modeIconStyle);
+            context.drawString(font, sprite, 0, -4, 0xFFFFFFFF, shadow);
+            com.multitiers.client.compat.Compat.pop(context);
+            return;
+        }
         com.multitiers.client.compat.Compat.translate(context, centerX, centerY);
         com.multitiers.client.compat.Compat.scale(context, 1.22F);
         if (sprite != null) {
-            // Classic and Minimalist icons keep their shadow here (Minecraft's text shadow); tierlist icons
-            // stay flat, since a shadow would darken the edges of the colored bitmap.
-            context.drawString(font, sprite, -font.width(sprite) / 2, -7, 0xFFFFFFFF, !ModeIcons.tierlistStyle());
+            // Only Minimalist icons get Minecraft's text shadow here: tierlist icons stay flat (a shadow
+            // darkens their edges) and Classic icons already have their own 3D side.
+            boolean shadow = ModeIcons.STYLE_CLASSIC.equals(com.multitiers.client.MultiTiersConfig.get().modeIconStyle);
+            context.drawString(font, sprite, -font.width(sprite) / 2, -7, 0xFFFFFFFF, shadow);
         } else {
             ModeStyle style = MODE_STYLES.getOrDefault(normalizeMode(mode).toUpperCase(Locale.ROOT),
                     new ModeStyle(0xFFB8C2D1, "✦"));
