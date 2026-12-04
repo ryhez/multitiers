@@ -18,5 +18,3 @@ Run `./gradlew build` (Windows: `gradlew.bat build`) with Java 21.
 Copyright (C) 2026 Tsuyorei, raychz.
 
 The code is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). See [LICENSE](LICENSE).
-
-The mode icons in `src/client/resources/assets/multitiers/textures/font/modeicons/` belong to their tierlists (MCTiers, SubTiers, PvPTiers, MCPvP, PvPHQ, CISTiers, ATiers, MyTiers, NovaTiers). and are **not** covered by the GPL. Do not reuse them in other projects, forks included, without asking those tierlists.
