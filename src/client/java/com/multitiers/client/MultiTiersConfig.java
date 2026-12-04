@@ -29,7 +29,7 @@ public final class MultiTiersConfig {
     public boolean showModeIcon = true;
     /** Mode icons in the TAB list. */
     public boolean showModeIconInTab = true;
-    /** classic: original Unicode glyphs, tierlist: each tierlist's own colored icon. */
+    /** classic: original Unicode glyphs (Minimalist), tierlist: each tierlist's own icon, vanilla: Minecraft items (Classic). */
     public String modeIconStyle = "tierlist";
     /** 2: tierlist icons became the default; older files saved "classic" without the user choosing it. */
     public int configVersion = 0; // 0 when missing from an old file; normalize() migrates and sets 2
@@ -82,7 +82,7 @@ public final class MultiTiersConfig {
             showModeIconInTab = true;
             configVersion = 3;
         }
-        if (!"classic".equals(modeIconStyle)) modeIconStyle = "tierlist";
+        if (!"classic".equals(modeIconStyle) && !"vanilla".equals(modeIconStyle)) modeIconStyle = "tierlist";
         // Migrate the previous single-tierlist settings without discarding the user's choice.
         if (leftMode != null && !leftMode.isBlank()) leftModes.putIfAbsent(leftTierlist, leftMode);
         if (rightMode != null && !rightMode.isBlank()) rightModes.putIfAbsent(rightTierlist, rightMode);

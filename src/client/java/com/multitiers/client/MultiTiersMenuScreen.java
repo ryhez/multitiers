@@ -188,10 +188,14 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
                                 new String[]{"value.classic", "value.modern"},
                                 () -> "modern".equals(c.retiredVisual) ? "modern" : "classic", v -> c.retiredVisual = v,
                                 () -> t("modern".equals(c.retiredVisual) ? "desc.retired_modern" : "desc.retired_classic")),
-                        choiceRow("option.icon_style", new String[]{"tierlist", "classic"},
-                                new String[]{"value.tierlist", "value.classic"},
-                                () -> "classic".equals(c.modeIconStyle) ? "classic" : "tierlist", v -> c.modeIconStyle = v,
-                                () -> t("classic".equals(c.modeIconStyle) ? "desc.icon_classic" : "desc.icon_tierlist")))),
+                        choiceRow("option.icon_style", new String[]{"tierlist", "vanilla", "classic"},
+                                new String[]{"value.tierlist", "value.icon_vanilla", "value.icon_minimal"},
+                                () -> c.modeIconStyle, v -> c.modeIconStyle = v,
+                                () -> t(switch (c.modeIconStyle) {
+                                    case "classic" -> "desc.icon_classic";
+                                    case "vanilla" -> "desc.icon_vanilla";
+                                    default -> "desc.icon_tierlist";
+                                })))),
                 new Group(Page.PROFILE, "group.data", List.of(
                         new Row("clear_all", Control.BUTTON, null, () -> t("clear.button"), () -> t("clear_all.desc"),
                                 PlayerProfileCache::clearCache, null))));

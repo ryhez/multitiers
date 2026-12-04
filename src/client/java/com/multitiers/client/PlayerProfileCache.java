@@ -105,7 +105,7 @@ public final class PlayerProfileCache {
             Map.entry("atiers", java.util.List.of("axe", "creeper", "dsmp", "mace", "npot", "op", "spearmace", "smp", "suhc", "sword", "uhc", "vanilla")),
             Map.entry("mytiers", java.util.List.of("sword", "op", "npot", "dpot", "vanilla", "uhc", "mace", "diaop", "axe", "smp")),
             Map.entry("mctiers", java.util.List.of("axe", "smp", "dpot", "mace", "uhc", "vanilla", "npot", "spearmace", "sword")),
-            Map.entry("mcpvp", java.util.List.of("smp", "axe", "lategame", "cart", "uhc", "diamondsmp", "sword", "vanilla", "bow", "netheritepot", "spearmace")),
+            Map.entry("mcpvp", java.util.List.of("vanilla", "crystal", "sword", "mace", "spearmace", "axe", "uhc", "smp", "diamondsmp", "dpot", "netheritepot", "lategame", "creeper", "cart", "bow")),
             Map.entry("pvptiers", java.util.List.of("axe", "mace", "smp", "sword", "uhc", "vanilla", "dpot", "npot")),
             Map.entry("pvphq", java.util.List.of("sword", "axe", "mace", "spearmace", "uhc", "npot", "dpot", "smp", "dsmp", "vanilla", "cart", "creeper")),
             Map.entry("subtiers", java.util.List.of("trident", "creeper", "elytra", "cart", "bed", "bow", "vanilla", "speed", "diacrystal", "dsmp", "debuff", "manhunt")),

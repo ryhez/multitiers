@@ -8,15 +8,17 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 
 /**
- * Mode icons drawn next to tiers. "classic" uses the mod's original Unicode glyphs;
- * "tierlist" uses each tierlist's own colored icon from the multitiers:modeicons
- * bitmap font, falling back to the classic glyph when a tierlist has no icon for a mode.
+ * Mode icons drawn next to tiers. "classic" (shown as Minimalist) uses the mod's original Unicode glyphs,
+ * with small 8x8 item icons for a few modes;
+ * "tierlist" uses each tierlist's own colored icon, "vanilla" (shown as Classic) one Minecraft-item icon
+ * per mode. Both bitmap styles fall back to the glyph when there is no icon for a mode.
  */
 public final class ModeIcons {
     private ModeIcons() {}
 
     public static final String STYLE_CLASSIC = "classic";
     public static final String STYLE_TIERLIST = "tierlist";
+    public static final String STYLE_VANILLA = "vanilla";
     // Bitmap glyphs are tinted by the text color, so white keeps the original icon colors.
     // The glyphs live in minecraft:default (supplementary private-use code points few packs touch), so
     // the icon renders in the same font as the name beside it; a separate font left a shadow in TAB.
@@ -26,10 +28,21 @@ public final class ModeIcons {
         return STYLE_TIERLIST.equals(MultiTiersConfig.get().modeIconStyle);
     }
 
-    /** The tierlist's own icon as a font glyph, or null when the style is classic or no icon exists. */
+    /** The icon of the chosen bitmap style as a font glyph, or null for the glyph style or when no icon exists. */
     public static MutableComponent sprite(String tierlist, String mode) {
-        if (!tierlistStyle() || tierlist == null || mode == null) return null;
-        String glyph = ModeIconGlyphs.GLYPHS.get(canonicalTierlist(tierlist) + "|" + alias(mode));
+        if (mode == null) return null;
+        String glyph;
+        if (STYLE_VANILLA.equals(MultiTiersConfig.get().modeIconStyle)) {
+            String key = alias(mode);
+            // OGV is SubTiers' vanilla: it has its own icon (golden apple), unlike crystal vanilla.
+            boolean ogv = mode.equalsIgnoreCase("OGV") || (key.equals("VANILLA") && tierlist != null && canonicalTierlist(tierlist).equals("subtiers"));
+            glyph = ClassicIconGlyphs.GLYPHS.get(ogv ? "OGV" : key);
+        } else if (STYLE_CLASSIC.equals(MultiTiersConfig.get().modeIconStyle)) {
+            glyph = MinimalIconGlyphs.GLYPHS.get(alias(mode));
+        } else {
+            if (!tierlistStyle() || tierlist == null) return null;
+            glyph = ModeIconGlyphs.GLYPHS.get(canonicalTierlist(tierlist) + "|" + alias(mode));
+        }
         return glyph == null ? null : Component.literal(glyph).setStyle(SPRITE_STYLE);
     }
 
