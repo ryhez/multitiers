@@ -3,8 +3,8 @@ package com.multitiers.client.nametag;
 import java.util.Map;
 
 /**
- * "MODE" to its glyph in minecraft:default for the Minimalist icon style (textures/font/minimalicons):
- * small 8x8 item icons for some modes and the original symbols for the rest, all with a shadow baked in.
+ * "MODE" to its glyph in minecraft:default for the Minimalist icon style: 8x8 item icons for some modes, the original symbols for the rest.
+ * No shadow is baked in: Minecraft (TAB, chat) and servers (text displays) draw their own.
  */
 final class MinimalIconGlyphs {
     private MinimalIconGlyphs() {}

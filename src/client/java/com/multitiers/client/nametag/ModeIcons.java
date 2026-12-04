@@ -37,7 +37,9 @@ public final class ModeIcons {
             String key = alias(mode);
             // OGV is SubTiers' vanilla: it has its own icon and color, unlike crystal vanilla.
             boolean ogv = mode.equalsIgnoreCase("OGV") || (key.equals("VANILLA") && tierlist != null && canonicalTierlist(tierlist).equals("subtiers"));
-            glyph = (STYLE_VANILLA.equals(style) ? ClassicIconGlyphs.GLYPHS : MinimalIconGlyphs.GLYPHS).get(ogv ? "OGV" : key);
+            java.util.Map<String, String> set = STYLE_VANILLA.equals(style)
+                    ? ClassicIconGlyphs.GLYPHS : MinimalIconGlyphs.GLYPHS;
+            glyph = set.get(ogv ? "OGV" : key);
         } else {
             if (!tierlistStyle() || tierlist == null) return null;
             glyph = ModeIconGlyphs.GLYPHS.get(canonicalTierlist(tierlist) + "|" + alias(mode));

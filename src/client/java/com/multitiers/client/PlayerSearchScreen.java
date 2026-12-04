@@ -792,8 +792,9 @@ public class PlayerSearchScreen extends Screen {
         com.multitiers.client.compat.Compat.translate(context, centerX, centerY);
         com.multitiers.client.compat.Compat.scale(context, 1.22F);
         if (sprite != null) {
-            // No shadow: it would darken the edges of the colored bitmap.
-            context.drawString(font, sprite, -font.width(sprite) / 2, -7, 0xFFFFFFFF, false);
+            // Classic and Minimalist icons keep their shadow here (Minecraft's text shadow); tierlist icons
+            // stay flat, since a shadow would darken the edges of the colored bitmap.
+            context.drawString(font, sprite, -font.width(sprite) / 2, -7, 0xFFFFFFFF, !ModeIcons.tierlistStyle());
         } else {
             ModeStyle style = MODE_STYLES.getOrDefault(normalizeMode(mode).toUpperCase(Locale.ROOT),
                     new ModeStyle(0xFFB8C2D1, "✦"));

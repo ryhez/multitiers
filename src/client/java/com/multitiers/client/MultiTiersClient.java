@@ -93,7 +93,7 @@ public class MultiTiersClient implements ClientModInitializer {
                 double rangeSquared = range * range;
                 for (net.minecraft.client.player.AbstractClientPlayer other : client.level.players()) {
                     if (other == client.player || client.player.distanceToSqr(other) > rangeSquared) continue;
-                    PlayerProfileCache.prefetch(other.getName().getString());
+                    PlayerProfileCache.prefetch(com.multitiers.client.compat.Compat.accountName(other));
                 }
                 if (client.getConnection() != null) {
                     for (net.minecraft.client.multiplayer.PlayerInfo entry : client.getConnection().getOnlinePlayers()) {
@@ -119,7 +119,7 @@ public class MultiTiersClient implements ClientModInitializer {
                     }
                 }
                 if (nearest != null) {
-                    String nearestName = nearest.getName().getString();
+                    String nearestName = com.multitiers.client.compat.Compat.accountName(nearest);
                     if (!AshfallApi.isValidNickname(nearestName)) {
                         com.multitiers.client.compat.Compat.message(client.player, net.minecraft.network.chat.Component.translatable("multitiers.ui.chat.invalid"), true);
                     } else {

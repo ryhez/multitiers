@@ -88,8 +88,11 @@ public final class ChatMessageDecorator {
         return rebuilt;
     }
 
+    /** Runs once per TAB entry for each chat line: compares in place instead of lowercasing copies. */
     private static int indexOfIgnoreCase(String text, String needle) {
-        return text.toLowerCase(java.util.Locale.ROOT).indexOf(needle.toLowerCase(java.util.Locale.ROOT));
+        int last = text.length() - needle.length();
+        for (int i = 0; i <= last; i++) if (text.regionMatches(true, i, needle, 0, needle.length())) return i;
+        return -1;
     }
 
     private static boolean isNameBoundary(String text, int index) {

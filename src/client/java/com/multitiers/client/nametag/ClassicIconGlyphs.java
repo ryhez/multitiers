@@ -2,7 +2,10 @@ package com.multitiers.client.nametag;
 
 import java.util.Map;
 
-/** "MODE" to its glyph in minecraft:default for the Classic icon style (textures/font/classicicons). */
+/**
+ * "MODE" to its glyph in minecraft:default for the Classic icon style: one Minecraft item per mode.
+ * No shadow is baked in: Minecraft (TAB, chat) and servers (text displays) draw their own.
+ */
 final class ClassicIconGlyphs {
     private ClassicIconGlyphs() {}
 

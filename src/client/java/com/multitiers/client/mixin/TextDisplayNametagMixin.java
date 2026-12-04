@@ -41,25 +41,18 @@ public abstract class TextDisplayNametagMixin {
             // Always start from the raw server-supplied text stored in render data.
             // This prevents tier fragments from stacking across successive frames.
             Component original = state.textRenderState.text();
-            Component decorated = NametagTextDecorator.decorate(original);
-            if (decorated == original) {
-                // Servers often hide the vanilla nametag and seat a text display on the player instead,
-                // sometimes showing a nickname rather than the account name. Use the player it rides.
-                net.minecraft.world.entity.Entity vehicle = entity.getVehicle();
-                for (int depth = 0; vehicle != null && depth < 4; depth++) {
-                    if (vehicle instanceof net.minecraft.world.entity.player.Player player) {
-                        decorated = NametagTextDecorator.decorateAsPlayer(original, com.multitiers.client.compat.Compat.profileName(player.getGameProfile()));
-                        break;
-                    }
-                    vehicle = vehicle.getVehicle();
-                }
-            }
+            // Servers often hide the vanilla nametag and show a text display above the player instead,
+            // sometimes with a nickname rather than the account name.
+            Component decorated = NametagTextDecorator.decorateLabel(entity, original);
             if (decorated != original) {
                 // Widen the wrap limit by exactly what the tiers add, so a longer fragment such as
                 // "(R) LT3" never pushes the name onto a second line (which lifts the whole label).
-                var tr = net.minecraft.client.Minecraft.getInstance().font;
-                int extra = Math.max(0, tr.width(decorated) - tr.width(original));
-                state.cachedInfo = multitiers$invokeGetLines(decorated, state.textRenderState.lineWidth() + extra);
+                state.cachedInfo = NametagTextDecorator.wrapCached(entity, decorated, state.textRenderState.lineWidth(),
+                        (text, width) -> {
+                            var tr = net.minecraft.client.Minecraft.getInstance().font;
+                            int extra = Math.max(0, tr.width(text) - tr.width(original));
+                            return multitiers$invokeGetLines(text, width + extra);
+                        });
             }
         } catch (Throwable ignored) {
             // A custom label must never break entity rendering if decoration fails.
@@ -86,23 +79,15 @@ public abstract class TextDisplayNametagMixin {
             if (data == null) return cached;
             // The entity cache keeps the raw server text; decorate a per-frame copy only.
             Component original = data.text();
-            Component decorated = NametagTextDecorator.decorate(original);
-            if (decorated == original) {
-                // Servers often hide the vanilla nametag and seat a text display on the player instead,
-                // sometimes showing a nickname rather than the account name. Use the player it rides.
-                net.minecraft.world.entity.Entity vehicle = entity.getVehicle();
-                for (int depth = 0; vehicle != null && depth < 4; depth++) {
-                    if (vehicle instanceof net.minecraft.world.entity.player.Player player) {
-                        decorated = NametagTextDecorator.decorateAsPlayer(original, com.multitiers.client.compat.Compat.profileName(player.getGameProfile()));
-                        break;
-                    }
-                    vehicle = vehicle.getVehicle();
-                }
-            }
+            // Servers often hide the vanilla nametag and show a text display above the player instead,
+            // sometimes with a nickname rather than the account name.
+            Component decorated = NametagTextDecorator.decorateLabel(entity, original);
             if (decorated != original) {
-                var tr = net.minecraft.client.Minecraft.getInstance().font;
-                int extra = Math.max(0, tr.width(decorated) - tr.width(original));
-                return splitter.split(decorated, data.lineWidth() + extra);
+                return NametagTextDecorator.wrapCached(entity, decorated, data.lineWidth(), (text, width) -> {
+                    var tr = net.minecraft.client.Minecraft.getInstance().font;
+                    int extra = Math.max(0, tr.width(text) - tr.width(original));
+                    return splitter.split(text, width + extra);
+                });
             }
         } catch (Throwable ignored) {
             // A custom label must never break entity rendering if decoration fails.

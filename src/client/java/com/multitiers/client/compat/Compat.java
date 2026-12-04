@@ -24,6 +24,17 @@ public final class Compat {
         //return profile.getName();
     }
 
+    /**
+     * The account name for a player entity: the TAB entry with the same UUID wins, since servers that
+     * draw their own nametags may give the entity a fake name; else the entity's own profile name.
+     */
+    public static String accountName(net.minecraft.world.entity.player.Player player) {
+        var connection = Minecraft.getInstance().getConnection();
+        var info = connection == null ? null : connection.getPlayerInfo(player.getUUID());
+        String name = info == null || info.getProfile() == null ? null : profileName(info.getProfile());
+        return name != null && com.multitiers.client.AshfallApi.isValidNickname(name) ? name : profileName(player.getGameProfile());
+    }
+
     /** Skin to show while the real one loads (default Steve/Alex for the profile). */
     public static Supplier<PlayerSkin> skinLookup(Minecraft client, GameProfile profile) {
         //? if >=1.21.9 {

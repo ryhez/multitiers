@@ -37,7 +37,7 @@ public final class PlayerProfileCache {
         if (!cacheGenerationMatches(key, globalGeneration, playerGeneration) || data == null) return;
         CachedProfile saved = new CachedProfile(data, System.currentTimeMillis());
         CACHE.put(key, saved);
-        NOT_FOUND_UNTIL.remove(key);
+        FAILURES.remove(key);
         writeDiskCache(key, saved);
     }
     private static final Map<String, CompletableFuture<AshfallApi.PlayerData>> IN_FLIGHT = new ConcurrentHashMap<>();
@@ -46,6 +46,15 @@ public final class PlayerProfileCache {
     private static final java.util.Set<String> DISK_CHECKED = ConcurrentHashMap.newKeySet();
     private static final java.util.Set<String> DISK_PENDING = ConcurrentHashMap.newKeySet();
     private static final long RETRY_COOLDOWN_MILLIS = 30 * 1000L;
+    /** Failed background lookups per player; at MAX_FAILURES background retries stop until a manual search. */
+    private static final Map<String, Integer> FAILURES = new ConcurrentHashMap<>();
+    private static final int MAX_FAILURES = 3;
+
+    /** A manual search by nickname gives the player a fresh set of background attempts. */
+    private static void resetFailures(String key) {
+        FAILURES.remove(key);
+        LAST_REFRESH_ATTEMPT.remove(key);
+    }
     // Keep background nameplate prefetches away from the common ForkJoinPool. A large
     // number of nearby players must never starve a manual search opened by the user.
     // A ThreadPoolExecutor (not ExecutorService) so queued lookups can be dropped on disconnect.
@@ -72,32 +81,6 @@ public final class PlayerProfileCache {
     private record CachedProfile(AshfallApi.PlayerData data, long savedAt) {}
 
     private PlayerProfileCache() {}
-
-    public static AshfallApi.PlayerData getCachedProfile(String nickname) {
-        if (nickname == null) return null;
-        String key = nickname.toLowerCase(Locale.ROOT);
-        CachedProfile cached = CACHE.get(key);
-        if (cached == null) {
-            cached = readDiskCache(key);
-            if (cached != null) CACHE.put(key, cached);
-        }
-        if (cached == null) return null;
-        // Keep the last successful profile visible indefinitely. A stale entry is refreshed
-        // in the background instead of disappearing while the API is slow or unavailable.
-        if (isStale(cached)) scheduleRefresh(key, nickname, true);
-        return cached.data();
-    }
-
-    /**
-     * Fast render-only cache read. It never starts network work, so changing a display
-     * option can only recompute the selected tier from already available profile data.
-     * Background refreshes remain the responsibility of the periodic prefetch scan.
-     */
-    public static AshfallApi.PlayerData getCachedProfileForDisplay(String nickname) {
-        if (nickname == null) return null;
-        CachedProfile cached = CACHE.get(nickname.toLowerCase(Locale.ROOT));
-        return cached == null ? null : cached.data();
-    }
 
     /** Complete Ashfall API mode catalog. This must not depend on cached player profiles. */
     private static final Map<String, java.util.List<String>> TIERLIST_MODES = Map.ofEntries(
@@ -158,12 +141,14 @@ public final class PlayerProfileCache {
     private static final java.util.Set<String> SEEN = ConcurrentHashMap.newKeySet();
     private static final int SEEN_LIMIT = 256;
 
-    /** Render-safe: only remembers the name; no disk or network work happens here. */
-    public static void noteSeen(String nickname) {
-        if (nickname == null || SEEN.size() >= SEEN_LIMIT) return;
-        String key = nickname.toLowerCase(Locale.ROOT);
-        CachedProfile cached = CACHE.get(key);
-        if (cached == null || isStale(cached)) SEEN.add(nickname);
+    /**
+     * Render path in one map lookup: the cached profile (or null), and a missing or stale one is
+     * noted for the next tick scan. No disk or network work happens here.
+     */
+    public static AshfallApi.PlayerData profileForRender(String nickname) {
+        CachedProfile cached = CACHE.get(nickname.toLowerCase(Locale.ROOT));
+        if ((cached == null || isStale(cached)) && SEEN.size() < SEEN_LIMIT) SEEN.add(nickname);
+        return cached == null ? null : cached.data();
     }
 
     /** Called from the client tick: starts lookups for names noted by rendering. */
@@ -229,6 +214,7 @@ public final class PlayerProfileCache {
         }
         String cleanName = nickname.trim();
         String key = cleanName.toLowerCase(Locale.ROOT);
+        resetFailures(key);
         CachedProfile cached = CACHE.get(key);
         if (cached == null) {
             cached = readDiskCache(key);
@@ -283,6 +269,7 @@ public final class PlayerProfileCache {
         }
         String cleanName = nickname.trim();
         String key = cleanName.toLowerCase(Locale.ROOT);
+        resetFailures(key);
         CachedProfile cached = CACHE.get(key);
         if (cached == null) {
             cached = readDiskCache(key);
@@ -358,9 +345,6 @@ public final class PlayerProfileCache {
         return completion.orTimeout(35, java.util.concurrent.TimeUnit.SECONDS);
     }
 
-    /** Players Ashfall reported as not found: no background lookups until this time. */
-    private static final Map<String, Long> NOT_FOUND_UNTIL = new ConcurrentHashMap<>();
-    private static final long NOT_FOUND_MILLIS = 10 * 60 * 1000L;
     /** Found but on no tierlist yet: checked less often than players with tiers. */
     private static final long NO_TIERS_TTL_MILLIS = 10 * 60 * 1000L;
 
@@ -371,23 +355,16 @@ public final class PlayerProfileCache {
                 || System.currentTimeMillis() - cached.savedAt() >= ttl;
     }
 
-    private static CompletableFuture<AshfallApi.PlayerData> scheduleRefresh(
-            String key, String nickname, boolean respectRetryCooldown) {
-        CompletableFuture<AshfallApi.PlayerData> running = IN_FLIGHT.get(key);
-        if (running != null) return running;
+    /** Starts a background lookup unless one runs, the player is waiting out a retry, or gave up. */
+    private static void scheduleRefresh(String key, String nickname, boolean respectRetryCooldown) {
+        // Called every second for every shown player: the skip paths allocate nothing.
+        if (IN_FLIGHT.containsKey(key)) return;
         long now = System.currentTimeMillis();
-        Long notFoundUntil = NOT_FOUND_UNTIL.get(key);
-        if (respectRetryCooldown && notFoundUntil != null && now < notFoundUntil) {
-            return CompletableFuture.failedFuture(new java.util.NoSuchElementException("Player not found."));
-        }
+        if (respectRetryCooldown && FAILURES.getOrDefault(key, 0) >= MAX_FAILURES) return;
         Long lastAttempt = LAST_REFRESH_ATTEMPT.get(key);
-        if (respectRetryCooldown && lastAttempt != null && now - lastAttempt < RETRY_COOLDOWN_MILLIS) {
-            CachedProfile previous = CACHE.get(key);
-            return previous != null ? CompletableFuture.completedFuture(previous.data())
-                    : CompletableFuture.failedFuture(new IllegalStateException("Profile lookup is waiting for retry."));
-        }
+        if (respectRetryCooldown && lastAttempt != null && now - lastAttempt < RETRY_COOLDOWN_MILLIS) return;
         LAST_REFRESH_ATTEMPT.put(key, now);
-        return IN_FLIGHT.computeIfAbsent(key, ignored -> {
+        IN_FLIGHT.computeIfAbsent(key, ignored -> {
             CompletableFuture<AshfallApi.PlayerData> refresh = new CompletableFuture<>();
             long cacheGeneration = CACHE_GENERATION.get();
             long playerGeneration = playerCacheGeneration(key);
@@ -399,9 +376,9 @@ public final class PlayerProfileCache {
                         refresh.complete(data);
                     } catch (Exception exception) {
                         // Do not erase the last known-good profile on temporary API/network failures.
-                        if (exception instanceof java.util.NoSuchElementException) {
-                            NOT_FOUND_UNTIL.put(key, System.currentTimeMillis() + NOT_FOUND_MILLIS);
-                        }
+                        // A rate limit is not an attempt: the player is retried in 30 s without counting it.
+                        String message = String.valueOf(exception.getMessage());
+                        if (!message.contains("HTTP 429")) FAILURES.merge(key, 1, Integer::sum);
                         refresh.completeExceptionally(exception);
                     } finally {
                         IN_FLIGHT.remove(key, refresh);
@@ -413,25 +390,6 @@ public final class PlayerProfileCache {
             }
             return refresh;
         });
-    }
-
-    private static void loadDiskCacheIntoMemory() {
-        try {
-            if (!Files.isDirectory(CACHE_DIRECTORY)) return;
-            try (var files = Files.list(CACHE_DIRECTORY)) {
-                files.filter(path -> path.getFileName().toString().endsWith(".json"))
-                        .forEach(path -> {
-                            String filename = path.getFileName().toString();
-                            String key = filename.substring(0, filename.length() - 5);
-                            if (key.matches("[a-z0-9_]{1,16}")) {
-                                CachedProfile cached = readDiskCache(key);
-                                if (cached != null) CACHE.putIfAbsent(key, cached);
-                            }
-                        });
-            }
-        } catch (IOException ignored) {
-            // A missing/unreadable cache directory must not prevent profile lookup.
-        }
     }
 
     private static CachedProfile readDiskCache(String key) {
@@ -471,7 +429,7 @@ public final class PlayerProfileCache {
         CACHE.remove(key);
         IN_FLIGHT.remove(key);
         SEARCH_IN_FLIGHT.remove(key);
-        LAST_REFRESH_ATTEMPT.remove(key);
+        resetFailures(key);
         try {
             Files.deleteIfExists(cacheFile(key));
             Files.deleteIfExists(CACHE_DIRECTORY.resolve(key + ".json.tmp"));
@@ -487,6 +445,7 @@ public final class PlayerProfileCache {
         IN_FLIGHT.clear();
         SEARCH_IN_FLIGHT.clear();
         LAST_REFRESH_ATTEMPT.clear();
+        FAILURES.clear();
         try {
             if (Files.isDirectory(CACHE_DIRECTORY)) {
                 try (var files = Files.list(CACHE_DIRECTORY)) {

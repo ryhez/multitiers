@@ -911,261 +911,9 @@
     },
     {
       "type": "bitmap",
-      "file": "multitiers:font/classicicons/axe.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude00"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/bed.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude01"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/bow.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude02"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/cart.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude03"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/creeper.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude04"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/debuff.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude05"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/diacrystal.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude06"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/diamondcart.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude07"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/diaop.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude08"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/dpot.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude09"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/dsmp.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude0a"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/elytra.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude0b"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/elytraspear.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude0c"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/lategame.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude0d"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/mace.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude0e"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/manhunt.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude0f"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/npot.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude10"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/ogv.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude11"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/op.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude12"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/pufferfish.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude13"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/smp.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude14"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/spearmace.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude15"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/speed.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude16"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/spleef.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude17"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/sword.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude18"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/trident.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude19"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/uhc.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude1a"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "multitiers:font/classicicons/vanilla.png",
-      "ascent": 7,
-      "height": 9,
-      "chars": [
-        "\udb93\ude1b"
-      ]
-    },
-    {
-      "type": "bitmap",
       "file": "multitiers:font/minimalicons/mace.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf00"
       ]
@@ -1174,7 +922,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/spearmace.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf01"
       ]
@@ -1183,7 +931,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/elytraspear.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf02"
       ]
@@ -1192,7 +940,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/dsmp.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf03"
       ]
@@ -1201,7 +949,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/cart.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf04"
       ]
@@ -1210,7 +958,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/diamondcart.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf05"
       ]
@@ -1219,7 +967,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/bed.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf06"
       ]
@@ -1228,7 +976,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/debuff.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf07"
       ]
@@ -1237,7 +985,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/elytra.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf08"
       ]
@@ -1246,7 +994,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/lategame.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf09"
       ]
@@ -1255,7 +1003,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/spleef.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf0a"
       ]
@@ -1264,7 +1012,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/creeper.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf0b"
       ]
@@ -1273,7 +1021,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/vanilla.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf0c"
       ]
@@ -1282,7 +1030,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/ogv.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf0d"
       ]
@@ -1291,7 +1039,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/uhc.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf0e"
       ]
@@ -1300,7 +1048,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/dpot.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf0f"
       ]
@@ -1309,7 +1057,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/npot.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf10"
       ]
@@ -1318,7 +1066,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/smp.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf11"
       ]
@@ -1327,7 +1075,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/sword.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf12"
       ]
@@ -1336,7 +1084,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/axe.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf13"
       ]
@@ -1345,7 +1093,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/op.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf14"
       ]
@@ -1354,7 +1102,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/diaop.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf15"
       ]
@@ -1363,7 +1111,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/diacrystal.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf16"
       ]
@@ -1372,7 +1120,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/speed.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf17"
       ]
@@ -1381,7 +1129,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/manhunt.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf18"
       ]
@@ -1390,7 +1138,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/bow.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf19"
       ]
@@ -1399,7 +1147,7 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/trident.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf1a"
       ]
@@ -1408,9 +1156,261 @@
       "type": "bitmap",
       "file": "multitiers:font/minimalicons/pufferfish.png",
       "ascent": 7,
-      "height": 9,
+      "height": 8,
       "chars": [
         "\udb93\udf1b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude00"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/bed.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude01"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/bow.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude02"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/cart.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude03"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/creeper.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude04"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/debuff.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude05"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/diacrystal.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude06"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/diamondcart.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude07"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/diaop.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude08"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/dpot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude09"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/dsmp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude0a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/elytra.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude0b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/elytraspear.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude0c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/lategame.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude0d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/mace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude0e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/manhunt.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude0f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/npot.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude10"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/ogv.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude11"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/op.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude12"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/pufferfish.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude13"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/smp.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude14"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/spearmace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude15"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/speed.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude16"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/spleef.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude17"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/sword.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude18"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/trident.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude19"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/uhc.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude1a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "multitiers:font/classicicons/vanilla.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\udb93\ude1b"
       ]
     }
   ]

@@ -79,10 +79,15 @@ public final class AshfallApi {
                 merged);
     }
 
-    private static final java.util.regex.Pattern NICKNAME = java.util.regex.Pattern.compile("[A-Za-z0-9_]{1,16}");
 
     public static boolean isValidNickname(String nickname) {
-        return nickname != null && NICKNAME.matcher(nickname).matches();
+        // Runs for every nametag every frame: a plain loop instead of a regex matcher.
+        if (nickname == null || nickname.isEmpty() || nickname.length() > 16) return false;
+        for (int i = 0; i < nickname.length(); i++) {
+            char c = nickname.charAt(i);
+            if (!(c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) return false;
+        }
+        return true;
     }
 
     public static PlayerData fetchPlayer(String nickname) throws Exception {

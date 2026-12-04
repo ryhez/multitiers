@@ -121,7 +121,14 @@ public final class MultiTiersConfig {
             } else INSTANCE = new MultiTiersConfig();
             INSTANCE.normalize();
         } catch (Exception exception) {
+            // Keep the unreadable file for the user instead of overwriting it with defaults on the next save.
+            System.err.println("[MultiTiers] Could not read config, using defaults: " + exception.getMessage());
+            try {
+                Files.move(FILE, FILE.resolveSibling("multitiers.json.broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException ignored) {
+            }
             INSTANCE = new MultiTiersConfig();
+            INSTANCE.normalize();
         }
     }
 
@@ -133,7 +140,14 @@ public final class MultiTiersConfig {
         SAVE_EXECUTOR.execute(() -> {
             try {
                 Files.createDirectories(FILE.getParent());
-                Files.writeString(FILE, snapshot);
+                // Write a temp file and swap it in, so a crash mid-write cannot leave a cut-off config.
+                Path temp = FILE.resolveSibling("multitiers.json.tmp");
+                Files.writeString(temp, snapshot);
+                try {
+                    Files.move(temp, FILE, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                    Files.move(temp, FILE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
             } catch (IOException exception) {
                 System.err.println("[MultiTiers] Could not save config: " + exception.getMessage());
             }

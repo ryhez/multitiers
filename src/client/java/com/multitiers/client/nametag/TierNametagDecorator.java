@@ -22,6 +22,11 @@ public final class TierNametagDecorator {
         return decorate(nickname, original, DisplaySurface.NAMETAG);
     }
 
+    /** Server-created label (Text Display or a holder entity's custom name). */
+    public static Component decorateForTextDisplay(String nickname, Component original) {
+        return decorate(nickname, original, DisplaySurface.NAMETAG);
+    }
+
     /** Decorates the name rendered in the vanilla player list. */
     public static Component decorateForTab(String nickname, Component original) {
         return decorate(nickname, original, DisplaySurface.TAB);
@@ -44,8 +49,7 @@ public final class TierNametagDecorator {
             if (!AshfallApi.isValidNickname(nickname)) return original;
             // Rendering only reads the cache. A missing or stale name is noted for the next tick
             // scan, which starts the background lookup; no disk or network work runs here.
-            PlayerProfileCache.noteSeen(nickname);
-            AshfallApi.PlayerData data = PlayerProfileCache.getCachedProfileForDisplay(nickname);
+            AshfallApi.PlayerData data = PlayerProfileCache.profileForRender(nickname);
             if (data == null) return original;
             return MEMO.get(new MemoKey(surface, nickname, original), original, data,
                     () -> build(original, data, surface, config));
