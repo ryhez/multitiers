@@ -206,6 +206,9 @@ public class PlayerSearchScreen extends Screen {
     /**
      * Selects the strongest tier for each distinct game mode across all tierlists,
      * then shows the three strongest distinct modes. Tierlist order is irrelevant.
+     * With the peak setting the all-time best counts: peak tiers and retired tiers, shown without
+     * the R (RLT2 shows as LT2). Without it only current tiers count; retired ones only when
+     * the "retired in profile" setting is on, and then as retired.
      */
     private List<BestTierEntry> getBestModeTiers() {
         if (player == null || player.tierlists() == null) return List.of();
@@ -214,9 +217,15 @@ public class PlayerSearchScreen extends Screen {
         for (Map.Entry<String, AshfallApi.TierlistData> tierlistEntry : player.tierlists().entrySet()) {
             AshfallApi.TierlistData tierlist = tierlistEntry.getValue();
             if (tierlist == null || tierlist.tiers() == null) continue;
-            for (Map.Entry<String, String> entry : tierlist.tiers().entrySet()) {
+            MultiTiersConfig config = MultiTiersConfig.get();
+            List<Map.Entry<String, String>> candidates = new ArrayList<>(tierlist.tiers().entrySet());
+            if (config.showPeakTierInNametag && tierlist.peakTiers() != null) candidates.addAll(tierlist.peakTiers().entrySet());
+            for (Map.Entry<String, String> entry : candidates) {
                 String mode = normalizeMode(entry.getKey());
                 String tier = entry.getValue() == null ? "" : entry.getValue().trim().toUpperCase(Locale.ROOT);
+                boolean retired = tier.length() > 1 && tier.startsWith("R");
+                if (retired && config.showPeakTierInNametag) tier = tier.substring(1);
+                else if (retired && !config.showRetiredInProfile) continue;
                 Integer rank = TIER_RANKS.get(tier);
                 if (mode.isBlank() || rank == null) continue;
 
@@ -791,14 +800,15 @@ public class PlayerSearchScreen extends Screen {
         com.multitiers.client.compat.Compat.push(context);
         if (sprite != null) {
             // Icons are hard to read at text size: every style is drawn larger, around the same center.
+            boolean minimal = ModeIcons.STYLE_CLASSIC.equals(com.multitiers.client.MultiTiersConfig.get().modeIconStyle);
             com.multitiers.client.compat.Compat.translate(context, centerX, centerY - 3.66F);
-            com.multitiers.client.compat.Compat.scale(context, 1.7F);
+            // Minimalist icons are solid blocks with a shadow: at full size they touch the tier text
+            com.multitiers.client.compat.Compat.scale(context, minimal ? 1.4F : 1.7F);
             // width() counts the 1 px gap after a glyph: centre on the picture itself
             com.multitiers.client.compat.Compat.translate(context, -(font.width(sprite) - 1) / 2.0F, 0);
             // Only Minimalist icons get Minecraft's text shadow here: tierlist icons stay flat (a shadow
             // darkens their edges) and Classic icons already have their own 3D side.
-            boolean shadow = ModeIcons.STYLE_CLASSIC.equals(com.multitiers.client.MultiTiersConfig.get().modeIconStyle);
-            context.drawString(font, sprite, 0, -4, 0xFFFFFFFF, shadow);
+            context.drawString(font, sprite, 0, -4, 0xFFFFFFFF, minimal);
             com.multitiers.client.compat.Compat.pop(context);
             return;
         }

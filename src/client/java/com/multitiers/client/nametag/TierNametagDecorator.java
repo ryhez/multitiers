@@ -44,8 +44,9 @@ public final class TierNametagDecorator {
         try {
             MultiTiersConfig config = MultiTiersConfig.get();
             if (!config.tierTaggerEnabled) return original;
-            if (surface == DisplaySurface.TAB && !config.showTierInTab) return original;
-            if (surface == DisplaySurface.CHAT && !config.showTierInChat) return original;
+            if (surface == DisplaySurface.NAMETAG && "off".equals(config.nametagDisplay)) return original;
+            if (surface == DisplaySurface.TAB && "off".equals(config.tabDisplay)) return original;
+            if (surface == DisplaySurface.CHAT && "off".equals(config.chatDisplay)) return original;
             if (!AshfallApi.isValidNickname(nickname)) return original;
             // Rendering only reads the cache. A missing or stale name is noted for the next tick
             // scan, which starts the background lookup; no disk or network work runs here.
@@ -70,7 +71,12 @@ public final class TierNametagDecorator {
             if (left == null && right == null) return original;
 
             MutableComponent result = Component.empty();
-            boolean icons = config.showModeIcon && (surface != DisplaySurface.TAB || config.showModeIconInTab);
+            // The mode-icon toggle hides icons everywhere; each place can also drop them on its own.
+            boolean icons = config.showModeIcon && switch (surface) {
+                case NAMETAG -> "icon".equals(config.nametagDisplay);
+                case TAB -> "icon".equals(config.tabDisplay);
+                case CHAT -> "icon".equals(config.chatDisplay);
+            };
             if (left != null) result.append(renderTier(left, config, false, icons));
             int separatorColor = config.dynamicTierSeparator
                     ? effectiveTierColor(left != null ? left : right, config) : 0xFFAAAAAA;

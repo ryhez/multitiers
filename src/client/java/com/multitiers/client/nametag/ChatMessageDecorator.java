@@ -52,7 +52,7 @@ public final class ChatMessageDecorator {
     public static Component decorate(Component original) {
         if (original == null) return original;
         MultiTiersConfig config = MultiTiersConfig.get();
-        if (!config.tierTaggerEnabled || !config.showTierInChat) return original;
+        if (!config.tierTaggerEnabled || "off".equals(config.chatDisplay)) return original;
         Minecraft client = Minecraft.getInstance();
         if (client.getConnection() == null) return original;
         String plain = original.getString();

@@ -36,9 +36,13 @@ public final class ModeIcons {
 
     /** The icon of the chosen bitmap style as a font glyph, or null for the glyph style or when no icon exists. */
     public static MutableComponent sprite(String tierlist, String mode) {
+        return sprite(tierlist, mode, MultiTiersConfig.get().modeIconStyle);
+    }
+
+    /** The icon in a given style (the settings preview shows every style side by side). */
+    public static MutableComponent sprite(String tierlist, String mode, String style) {
         if (mode == null) return null;
         String glyph;
-        String style = MultiTiersConfig.get().modeIconStyle;
         if (STYLE_VANILLA.equals(style) || STYLE_CLASSIC.equals(style)) {
             String key = alias(mode);
             // OGV is SubTiers' vanilla: it has its own icon and color, unlike crystal vanilla.
@@ -47,7 +51,7 @@ public final class ModeIcons {
                     ? ClassicIconGlyphs.GLYPHS : MinimalIconGlyphs.GLYPHS;
             glyph = set.get(ogv ? "OGV" : key);
         } else {
-            if (!tierlistStyle() || tierlist == null) return null;
+            if (!STYLE_TIERLIST.equals(style) || tierlist == null) return null;
             glyph = ModeIconGlyphs.GLYPHS.get(canonicalTierlist(tierlist) + "|" + alias(mode));
         }
         if (glyph == null) return null;

@@ -33,11 +33,18 @@ public final class MultiTiersConfig {
     public String modeIconStyle = "tierlist";
     /** 2: tierlist icons became the default; older files saved "classic" without the user choosing it. */
     public int configVersion = 0; // 0 when missing from an old file; normalize() migrates and sets 2
+    /** Tiers on nametags, in the TAB list and in chat: icon (tier and mode icon), tier (no icon) or off. */
+    public String nametagDisplay = "icon";
+    public String tabDisplay = "icon";
+    public String chatDisplay = "icon";
+    /** Before config 4; read only to migrate into tabDisplay / chatDisplay. */
     public boolean showTierInTab = true;
     public boolean showTierInChat = true;
     public boolean dynamicTierSeparator = true;
     /** Show each selected mode's peak tier next to player names instead of its current tier. */
     public boolean showPeakTierInNametag = false;
+    /** Retired tiers count as current ones in the profile's best tiers when the peak setting is off. */
+    public boolean showRetiredInProfile = false;
     /** selected, adaptive_highest, absolute_highest */
     public String displayedTier = "adaptive_highest";
     /** classic: RLT1, modern: (R) LT1 */
@@ -82,6 +89,15 @@ public final class MultiTiersConfig {
             showModeIconInTab = true;
             configVersion = 3;
         }
+        if (configVersion < 4) {
+            // 4: TAB and chat got their own display choice (tier and icon, tier, off).
+            tabDisplay = !showTierInTab ? "off" : showModeIconInTab ? "icon" : "tier";
+            chatDisplay = showTierInChat ? "icon" : "off"; // showModeIcon still hides icons everywhere
+            configVersion = 4;
+        }
+        if (!"tier".equals(nametagDisplay) && !"off".equals(nametagDisplay)) nametagDisplay = "icon";
+        if (!"tier".equals(tabDisplay) && !"off".equals(tabDisplay)) tabDisplay = "icon";
+        if (!"tier".equals(chatDisplay) && !"off".equals(chatDisplay)) chatDisplay = "icon";
         if (!"classic".equals(modeIconStyle) && !"vanilla".equals(modeIconStyle)) modeIconStyle = "tierlist";
         // Migrate the previous single-tierlist settings without discarding the user's choice.
         if (leftMode != null && !leftMode.isBlank()) leftModes.putIfAbsent(leftTierlist, leftMode);

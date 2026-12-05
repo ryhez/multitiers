@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 //? if >=1.21.9
 import net.minecraft.client.input.MouseButtonEvent;
 
@@ -161,6 +162,13 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         return new Row(key, Control.TOGGLE, on, null, () -> t(key + ".desc"), flip, null);
     }
 
+    /** Nametags / TAB / chat: tier and mode icon, tier only, or nothing. */
+    private static Row displayRow(String key, Supplier<String> current, Consumer<String> set) {
+        return choiceRow(key, new String[]{"icon", "tier", "off"},
+                new String[]{"value.display_icon", "value.display_tier", "value.display_off"},
+                current, set, () -> t(key + ".desc"));
+    }
+
     private static Row choiceRow(String key, String[] ids, String[] labelKeys, Supplier<String> current,
                                  Consumer<String> set, Supplier<String> description) {
         Choice choice = new Choice(ids, labelKeys, current, set);
@@ -170,16 +178,15 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
     private List<Group> groups() {
         MultiTiersConfig c = MultiTiersConfig.get();
         return List.of(
-                new Group(Page.NAMETAG, "group.nametag", List.of(
+                new Group(Page.NAMETAG, null, List.of(
                         toggleRow("toggle.tiertagger", () -> c.tierTaggerEnabled, () -> c.tierTaggerEnabled = !c.tierTaggerEnabled),
                         toggleRow("toggle.mode_icon", () -> c.showModeIcon, () -> c.showModeIcon = !c.showModeIcon),
-                        toggleRow("toggle.mode_icon_tab", () -> c.showModeIconInTab, () -> c.showModeIconInTab = !c.showModeIconInTab),
                         toggleRow("toggle.separator", () -> c.dynamicTierSeparator, () -> c.dynamicTierSeparator = !c.dynamicTierSeparator),
-                        toggleRow("toggle.peak", () -> c.showPeakTierInNametag, () -> c.showPeakTierInNametag = !c.showPeakTierInNametag))),
-                new Group(Page.NAMETAG, "group.other", List.of(
-                        toggleRow("toggle.tab", () -> c.showTierInTab, () -> c.showTierInTab = !c.showTierInTab),
-                        toggleRow("toggle.chat", () -> c.showTierInChat, () -> c.showTierInChat = !c.showTierInChat))),
-                new Group(Page.PROFILE, "group.tiers", List.of(
+                        toggleRow("toggle.peak", () -> c.showPeakTierInNametag, () -> c.showPeakTierInNametag = !c.showPeakTierInNametag),
+                        displayRow("toggle.nametag", () -> c.nametagDisplay, v -> c.nametagDisplay = v),
+                        displayRow("toggle.tab", () -> c.tabDisplay, v -> c.tabDisplay = v),
+                        displayRow("toggle.chat", () -> c.chatDisplay, v -> c.chatDisplay = v))),
+                new Group(Page.PROFILE, null, List.of( // the section title already says "Tier display"
                         choiceRow("option.displayed",
                                 new String[]{"selected", "adaptive_highest", "absolute_highest"},
                                 new String[]{"value.selected", "value.adaptive", "value.absolute"},
@@ -188,6 +195,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
                                 new String[]{"value.classic", "value.modern"},
                                 () -> "modern".equals(c.retiredVisual) ? "modern" : "classic", v -> c.retiredVisual = v,
                                 () -> t("modern".equals(c.retiredVisual) ? "desc.retired_modern" : "desc.retired_classic")),
+                        toggleRow("toggle.retired_profile", () -> c.showRetiredInProfile, () -> c.showRetiredInProfile = !c.showRetiredInProfile),
                         choiceRow("option.icon_style", new String[]{"tierlist", "vanilla", "classic"},
                                 new String[]{"value.tierlist", "value.icon_vanilla", "value.icon_minimal"},
                                 () -> c.modeIconStyle, v -> c.modeIconStyle = v,
@@ -223,6 +231,30 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         return TierColors.TIERS.stream().filter(this::has).toList();
     }
 
+    /** A group without a title (the section title already names it) sits right under the section line. */
+    private static int headingH(Group group) { return group == null || group.key() == null ? 4 : HEADING_H; }
+
+    /** Icon-style choices show the icon they give (PvPHQ Sword: a similar shape in every style) next to their name. */
+    private static Component choiceIcon(Row row, String id) {
+        return "option.icon_style".equals(row.key()) ? com.multitiers.client.nametag.ModeIcons.sprite("pvphq", "SWORD", id) : null;
+    }
+
+    private void drawChoice(GuiGraphics ctx, Row row, String id, String label, int x, int y, int maxW, int color) {
+        Component icon = choiceIcon(row, id);
+        if (icon != null) {
+            // Scales picked by eye so the three swords look one size (Minimalist fills its cell already)
+            float scale = switch (id) { case "vanilla" -> 1.5F; case "tierlist" -> 1.5F; default -> 1.0F; };
+            com.multitiers.client.compat.Compat.push(ctx);
+            com.multitiers.client.compat.Compat.translate(ctx, x, y + 4);
+            com.multitiers.client.compat.Compat.scale(ctx, scale);
+            // Minimalist icons carry Minecraft's text shadow, as everywhere else
+            ctx.drawString(font, icon, 0, -4, 0xFFFFFFFF, "classic".equals(id));
+            com.multitiers.client.compat.Compat.pop(ctx);
+            x += 11; maxW -= 11;
+        }
+        text(ctx, font, font.plainSubstrByWidth(label, maxW), x, y, color);
+    }
+
     /** Sections, group frames and their rows, at unscrolled offsets from the content top. */
     private List<Placed> layout() {
         List<Placed> placed = new ArrayList<>();
@@ -239,8 +271,8 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
             List<Row> visible = group.rows().stream().filter(this::matches).toList();
             if (visible.isEmpty()) continue;
             startSection.accept(group.section());
-            placed.add(new Placed(Item.GROUP, section[0], group, null, null, y[0], HEADING_H + visible.size() * ROW_H, false));
-            int rowY = y[0] + HEADING_H;
+            placed.add(new Placed(Item.GROUP, section[0], group, null, null, y[0], headingH(group) + visible.size() * ROW_H, false));
+            int rowY = y[0] + headingH(group);
             for (int i = 0; i < visible.size(); i++) {
                 placed.add(new Placed(Item.ROW, section[0], group, visible.get(i), null, rowY + i * ROW_H, ROW_H, i == 0));
             }
@@ -255,7 +287,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         if (!tiers.isEmpty()) {
             startSection.accept(Page.COLORS);
             int frameY = y[0];
-            int rowY = frameY + HEADING_H;
+            int rowY = frameY + headingH(null);
             List<Placed> rows = new ArrayList<>();
             for (int i = 0; i < tiers.size(); i++) {
                 String tier = tiers.get(i);
@@ -263,7 +295,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
                 rows.add(new Placed(Item.TIER, Page.COLORS, null, null, tier, rowY, h, i == 0));
                 rowY += h;
             }
-            Group frame = new Group(Page.COLORS, "group.tier_colors", List.of());
+            Group frame = new Group(Page.COLORS, null, List.of());
             placed.add(new Placed(Item.GROUP, Page.COLORS, frame, null, null, frameY, rowY - frameY, false));
             placed.addAll(rows);
             y[0] = rowY + GROUP_GAP;
@@ -288,7 +320,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
             case CHOICE -> {
                 int widest = 0;
                 for (String key : row.choice().labelKeys()) widest = Math.max(widest, font.width(t(key)));
-                yield Math.min(Math.max(100, widest + 32), content().w() / 2);
+                yield Math.min(Math.max(100, widest + 32 + (choiceIcon(row, row.choice().ids()[0]) != null ? 14 : 0)), content().w() / 2);
             }
             case BUTTON -> Math.max(72, font.width(row.value().get()) + 24);
         };
@@ -321,8 +353,9 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
                 }
                 case GROUP -> {
                     if (!visible) continue;
-                    text(ctx, font, t(p.group().key()), x + 2, y + 2, TEXT);
-                    glass(ctx, x, y + HEADING_H, w, p.h() - HEADING_H, RADIUS + 2, RAISED, LINE);
+                    int heading = headingH(p.group());
+                    if (p.group().key() != null) text(ctx, font, t(p.group().key()), x + 2, y + 2, TEXT);
+                    glass(ctx, x, y + heading, w, p.h() - heading, RADIUS + 2, RAISED, LINE);
                 }
                 case ROW -> {
                     if (renderRow(ctx, p, x, y, w, mouseX, hoverY)) choiceShown = true;
@@ -376,7 +409,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
             case CHOICE -> {
                 boolean lit = rowHover || isOpen;
                 glass(ctx, controlX, y + 10, controlW, 20, RADIUS, lit ? HOVER : RAISED, lit ? LINE_STRONG : LINE);
-                text(ctx, font, font.plainSubstrByWidth(row.value().get(), controlW - 26), controlX + 8, y + 16, TEXT);
+                drawChoice(ctx, row, row.choice().ids()[row.choice().selected()], row.value().get(), controlX + 8, y + 16, controlW - 26, TEXT);
                 chevron(ctx, controlX + controlW - 16, y + 18, lit ? TEXT : TEXT_2, isOpen);
             }
             case BUTTON -> button(ctx, font, controlX, y + 10, controlW, 20, row.value().get(), Kind.DANGER, controlHover);
@@ -394,7 +427,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
             boolean hover = inside(mouseX, mouseY, dropX + 2, iy, dropW - 4, OPTION_H);
             if (hover) hoverFill(ctx, dropX + 2, iy, dropW - 4, OPTION_H);
             if (i == selected) selectedBar(ctx, dropX + 2, iy, OPTION_H);
-            text(ctx, font, font.plainSubstrByWidth(t(choice.labelKeys()[i]), dropW - 20), dropX + 10, iy + 5,
+            drawChoice(ctx, openChoice, choice.ids()[i], t(choice.labelKeys()[i]), dropX + 10, iy + 5, dropW - 20,
                     hover || i == selected ? TEXT : TEXT_2);
         }
     }
