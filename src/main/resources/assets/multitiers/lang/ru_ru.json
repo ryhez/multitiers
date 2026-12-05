@@ -15,7 +15,7 @@
   "multitiers.ui.toggle.mode_icon": "Иконка режима",
   "multitiers.ui.toggle.mode_icon.desc": "Иконка выбранного режима везде",
   "multitiers.ui.toggle.no_duplicate": "Без повтора тира",
-  "multitiers.ui.toggle.no_duplicate.desc": "Тир с обеих сторон остаётся там, где у тир-листа выше приоритет",
+  "multitiers.ui.toggle.no_duplicate.desc": "Справа не показывается тир, который уже есть слева",
   "multitiers.ui.toggle.nametag": "Неймтеги",
   "multitiers.ui.toggle.nametag.desc": "Тиры рядом с никами игроков в мире",
   "multitiers.ui.toggle.tab": "Список игроков",

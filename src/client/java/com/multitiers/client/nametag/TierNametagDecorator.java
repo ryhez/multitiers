@@ -67,19 +67,10 @@ public final class TierNametagDecorator {
                                    MultiTiersConfig config) {
         try {
             TierDisplay left = findByPriority(data, config.leftPriorityOrder, config.leftModes, config.leftTierlistsEnabled, config, d -> true);
-            TierDisplay right = findByPriority(data, config.rightPriorityOrder, config.rightModes, config.rightTierlistsEnabled, config, d -> true);
-            // No repeated tier: the same tier of the same tierlist and mode stays on the side whose
-            // priorities rank that tierlist higher (left on a tie); the other side skips that tierlist.
-            if (config.hideDuplicateTier && left != null && right != null && left.tierlist().equals(right.tierlist())
-                    && left.mode().equalsIgnoreCase(right.mode()) && left.tier().equals(right.tier())) {
-                String repeated = left.tierlist();
-                java.util.function.Predicate<TierDisplay> otherTierlist = d -> !d.tierlist().equals(repeated);
-                if (priorityIndex(config.rightPriorityOrder, repeated) < priorityIndex(config.leftPriorityOrder, repeated)) {
-                    left = findByPriority(data, config.leftPriorityOrder, config.leftModes, config.leftTierlistsEnabled, config, otherTierlist);
-                } else {
-                    right = findByPriority(data, config.rightPriorityOrder, config.rightModes, config.rightTierlistsEnabled, config, otherTierlist);
-                }
-            }
+            // Optionally the right side skips the left side's tier (same mode and tier) and takes its next choice.
+            java.util.function.Predicate<TierDisplay> allowed = !config.hideDuplicateTier || left == null ? d -> true
+                    : d -> !(d.mode().equalsIgnoreCase(left.mode()) && d.tier().equals(left.tier()));
+            TierDisplay right = findByPriority(data, config.rightPriorityOrder, config.rightModes, config.rightTierlistsEnabled, config, allowed);
             if (left == null && right == null) return original;
 
             MutableComponent result = Component.empty();
@@ -111,12 +102,6 @@ public final class TierNametagDecorator {
 
     /** peak: the tier shown is the peak tier, higher than the current one. */
     private record TierDisplay(String tierlist, String mode, String tier, int color, boolean peak) {}
-
-    private static int priorityIndex(java.util.List<String> priority, String tierlist) {
-        java.util.List<String> order = priority == null || priority.isEmpty() ? MultiTiersConfig.defaultTierlists() : priority;
-        for (int i = 0; i < order.size(); i++) if (canonical(order.get(i)).equalsIgnoreCase(tierlist)) return i;
-        return Integer.MAX_VALUE;
-    }
 
     /**
      * Resolves one side of the nametag according to the selected display policy.
