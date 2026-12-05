@@ -66,8 +66,11 @@ public final class TierNametagDecorator {
     private static Component build(Component original, AshfallApi.PlayerData data, DisplaySurface surface,
                                    MultiTiersConfig config) {
         try {
-            TierDisplay left = findByPriority(data, config.leftPriorityOrder, config.leftModes, config.leftTierlistsEnabled, config);
-            TierDisplay right = findByPriority(data, config.rightPriorityOrder, config.rightModes, config.rightTierlistsEnabled, config);
+            TierDisplay left = findByPriority(data, config.leftPriorityOrder, config.leftModes, config.leftTierlistsEnabled, config, d -> true);
+            // Optionally the right side skips the left side's tier (same mode and tier) and takes its next choice.
+            java.util.function.Predicate<TierDisplay> allowed = !config.hideDuplicateTier || left == null ? d -> true
+                    : d -> !(d.mode().equalsIgnoreCase(left.mode()) && d.tier().equals(left.tier()));
+            TierDisplay right = findByPriority(data, config.rightPriorityOrder, config.rightModes, config.rightTierlistsEnabled, config, allowed);
             if (left == null && right == null) return original;
 
             MutableComponent result = Component.empty();
@@ -107,7 +110,8 @@ public final class TierNametagDecorator {
      * Absolute highest: compare every current mode in every tierlist, ignoring mode choices.
      */
     private static TierDisplay findByPriority(AshfallApi.PlayerData player, java.util.List<String> priority,
-                                               Map<String, String> selectedModes, Map<String, Boolean> enabledTierlists, MultiTiersConfig config) {
+                                               Map<String, String> selectedModes, Map<String, Boolean> enabledTierlists, MultiTiersConfig config,
+                                               java.util.function.Predicate<TierDisplay> allowed) {
         if (player == null || player.tierlists() == null || player.tierlists().isEmpty()) return null;
         java.util.List<String> order = priority == null || priority.isEmpty()
                 ? MultiTiersConfig.defaultTierlists() : priority;
@@ -120,7 +124,7 @@ public final class TierNametagDecorator {
                 if (tierlist == null || tierlist.tiers() == null) continue;
                 for (Map.Entry<String, String> entry : tierlist.tiers().entrySet()) {
                     TierDisplay candidate = makeDisplay(tierlistName, entry.getKey(), entry.getValue(), tierlist, config);
-                    if (candidate != null && (best == null || compareTier(candidate.tier(), best.tier()) > 0)) {
+                    if (candidate != null && allowed.test(candidate) && (best == null || compareTier(candidate.tier(), best.tier()) > 0)) {
                         best = candidate;
                     }
                 }
@@ -142,9 +146,11 @@ public final class TierNametagDecorator {
                 // AUTO: first valid mode in the API's stable mode order.
                 for (Map.Entry<String, String> entry : tierlist.tiers().entrySet()) {
                     selected = makeDisplay(tierlistName, entry.getKey(), entry.getValue(), tierlist, config);
-                    if (selected != null) break;
+                    if (selected != null && allowed.test(selected)) break;
+                    selected = null;
                 }
             }
+            if (selected != null && !allowed.test(selected)) selected = null;
             if (!"adaptive_highest".equals(config.displayedTier)) {
                 if (selected != null) return selected;
                 continue;
@@ -157,7 +163,7 @@ public final class TierNametagDecorator {
             TierDisplay best = selected;
             for (Map.Entry<String, String> entry : tierlist.tiers().entrySet()) {
                 TierDisplay candidate = makeDisplay(tierlistName, entry.getKey(), entry.getValue(), tierlist, config);
-                if (candidate != null && (best == null || compareTier(candidate.tier(), best.tier()) > 0)) {
+                if (candidate != null && allowed.test(candidate) && (best == null || compareTier(candidate.tier(), best.tier()) > 0)) {
                     best = candidate;
                 }
             }

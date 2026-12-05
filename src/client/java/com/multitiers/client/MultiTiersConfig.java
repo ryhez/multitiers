@@ -45,6 +45,8 @@ public final class MultiTiersConfig {
     public boolean showPeakTierInNametag = false;
     /** Retired tiers count as current ones in the profile's best tiers when the peak setting is off. */
     public boolean showRetiredInProfile = false;
+    /** The right side never repeats the left side's tier (same mode and tier); it takes its next choice. */
+    public boolean hideDuplicateTier = false;
     /** selected, adaptive_highest, absolute_highest */
     public String displayedTier = "adaptive_highest";
     /** classic: RLT1, modern: (R) LT1 */

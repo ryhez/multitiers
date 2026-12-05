@@ -183,6 +183,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
                         toggleRow("toggle.mode_icon", () -> c.showModeIcon, () -> c.showModeIcon = !c.showModeIcon),
                         toggleRow("toggle.separator", () -> c.dynamicTierSeparator, () -> c.dynamicTierSeparator = !c.dynamicTierSeparator),
                         toggleRow("toggle.peak", () -> c.showPeakTierInNametag, () -> c.showPeakTierInNametag = !c.showPeakTierInNametag),
+                        toggleRow("toggle.no_duplicate", () -> c.hideDuplicateTier, () -> c.hideDuplicateTier = !c.hideDuplicateTier),
                         displayRow("toggle.nametag", () -> c.nametagDisplay, v -> c.nametagDisplay = v),
                         displayRow("toggle.tab", () -> c.tabDisplay, v -> c.tabDisplay = v),
                         displayRow("toggle.chat", () -> c.chatDisplay, v -> c.chatDisplay = v))),

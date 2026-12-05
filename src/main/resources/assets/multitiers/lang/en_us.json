@@ -23,6 +23,8 @@
   "multitiers.ui.toggle.tiertagger.desc": "Tiers next to player names",
   "multitiers.ui.toggle.mode_icon": "Mode icon",
   "multitiers.ui.toggle.mode_icon.desc": "Icon of the selected mode everywhere",
+  "multitiers.ui.toggle.no_duplicate": "No repeated tier",
+  "multitiers.ui.toggle.no_duplicate.desc": "The right side skips the tier already shown on the left",
   "multitiers.ui.toggle.nametag": "Nametags",
   "multitiers.ui.toggle.nametag.desc": "Tiers next to player names in the world",
   "multitiers.ui.toggle.tab": "Tab list",
