@@ -51,9 +51,13 @@ public class MultiTiersClient implements ClientModInitializer {
                                 .suggests((context, builder) -> {
                                     net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
                                     if (client.getConnection() == null) return builder.buildFuture();
-                                    client.getConnection().getOnlinePlayers().forEach(entry ->
-                                            builder.suggest(com.multitiers.client.compat.Compat.profileName(entry.getProfile())));
-                                    return builder.buildFuture();
+                                    // Vanilla's filter: only names matching what is typed (case-insensitive), so Tab completes them.
+                                    return net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                            client.getConnection().getOnlinePlayers().stream()
+                                                    .map(entry -> com.multitiers.client.compat.Compat.profileName(entry.getProfile()))
+                                                    .filter(name -> name != null && AshfallApi.isValidNickname(name))
+                                                    .sorted(String.CASE_INSENSITIVE_ORDER),
+                                            builder);
                                 })
                                 .executes(context -> {
                                     String nickname = StringArgumentType.getString(context, "nickname");
