@@ -41,6 +41,19 @@ public class MultiTiersClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             for (String commandName : new String[] {"mt", "mtiers", "multitiers"}) {
                 dispatcher.register(ClientCommandManager.literal(commandName)
+                        // The bare command switches TierTagger (tiers next to names) off, or back on.
+                        .executes(context -> {
+                            net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
+                            client.execute(() -> {
+                                MultiTiersConfig config = MultiTiersConfig.get();
+                                config.tierTaggerEnabled = !config.tierTaggerEnabled;
+                                config.save();
+                                if (client.player != null) com.multitiers.client.compat.Compat.message(client.player,
+                                        net.minecraft.network.chat.Component.translatable(config.tierTaggerEnabled
+                                                ? "multitiers.ui.chat.tiertagger_on" : "multitiers.ui.chat.tiertagger_off"), true);
+                            });
+                            return 1;
+                        })
                         .then(ClientCommandManager.literal("-config")
                                 .executes(context -> {
                                     net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();

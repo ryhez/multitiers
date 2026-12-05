@@ -67,10 +67,19 @@ public final class TierNametagDecorator {
                                    MultiTiersConfig config) {
         try {
             TierDisplay left = findByPriority(data, config.leftPriorityOrder, config.leftModes, config.leftTierlistsEnabled, config, d -> true);
-            // Optionally the right side skips the left side's tier (same mode and tier) and takes its next choice.
-            java.util.function.Predicate<TierDisplay> allowed = !config.hideDuplicateTier || left == null ? d -> true
-                    : d -> !(d.mode().equalsIgnoreCase(left.mode()) && d.tier().equals(left.tier()));
-            TierDisplay right = findByPriority(data, config.rightPriorityOrder, config.rightModes, config.rightTierlistsEnabled, config, allowed);
+            TierDisplay right = findByPriority(data, config.rightPriorityOrder, config.rightModes, config.rightTierlistsEnabled, config, d -> true);
+            // No repeated tier: the same tier of the same tierlist and mode stays on the side whose
+            // priorities rank that tierlist higher (left on a tie); the other side skips that tierlist.
+            if (config.hideDuplicateTier && left != null && right != null && left.tierlist().equals(right.tierlist())
+                    && left.mode().equalsIgnoreCase(right.mode()) && left.tier().equals(right.tier())) {
+                String repeated = left.tierlist();
+                java.util.function.Predicate<TierDisplay> otherTierlist = d -> !d.tierlist().equals(repeated);
+                if (priorityIndex(config.rightPriorityOrder, repeated) < priorityIndex(config.leftPriorityOrder, repeated)) {
+                    left = findByPriority(data, config.leftPriorityOrder, config.leftModes, config.leftTierlistsEnabled, config, otherTierlist);
+                } else {
+                    right = findByPriority(data, config.rightPriorityOrder, config.rightModes, config.rightTierlistsEnabled, config, otherTierlist);
+                }
+            }
             if (left == null && right == null) return original;
 
             MutableComponent result = Component.empty();
@@ -100,14 +109,21 @@ public final class TierNametagDecorator {
         }
     }
 
-    private record TierDisplay(String tierlist, String mode, String tier, int color) {}
+    /** peak: the tier shown is the peak tier, higher than the current one. */
+    private record TierDisplay(String tierlist, String mode, String tier, int color, boolean peak) {}
+
+    private static int priorityIndex(java.util.List<String> priority, String tierlist) {
+        java.util.List<String> order = priority == null || priority.isEmpty() ? MultiTiersConfig.defaultTierlists() : priority;
+        for (int i = 0; i < order.size(); i++) if (canonical(order.get(i)).equalsIgnoreCase(tierlist)) return i;
+        return Integer.MAX_VALUE;
+    }
 
     /**
      * Resolves one side of the nametag according to the selected display policy.
-     * Selected: use the configured mode from the first available tierlist priority.
-     * Adaptive highest: keep that configured mode on ties, but replace it only when
-     * another mode in the same selected tierlist has a strictly higher current tier.
-     * Absolute highest: compare every current mode in every tierlist, ignoring mode choices.
+     * Selected: only the configured mode, from the first tierlist in priority that has it.
+     * Highest (absolute_highest): only the highest tier of every mode in every tierlist.
+     * Adaptive highest: the configured mode of the first tierlist in priority; when the player
+     * has no tier in it there, the highest tier of that tierlist instead.
      */
     private static TierDisplay findByPriority(AshfallApi.PlayerData player, java.util.List<String> priority,
                                                Map<String, String> selectedModes, Map<String, Boolean> enabledTierlists, MultiTiersConfig config,
@@ -151,16 +167,11 @@ public final class TierNametagDecorator {
                 }
             }
             if (selected != null && !allowed.test(selected)) selected = null;
-            if (!"adaptive_highest".equals(config.displayedTier)) {
-                if (selected != null) return selected;
-                continue;
-            }
+            if (selected != null) return selected;
+            if (!"adaptive_highest".equals(config.displayedTier)) continue;
 
-            // Adaptive highest must never go blank just because the chosen mode has
-            // no tier (or is absent from this tierlist). Fall back to the highest
-            // ranked valid tier in this tierlist. If the chosen mode exists, retain
-            // it on ties and replace it only with a strictly higher tier.
-            TierDisplay best = selected;
+            // Adaptive highest: the chosen mode has no tier here, so show this tierlist's highest one.
+            TierDisplay best = null;
             for (Map.Entry<String, String> entry : tierlist.tiers().entrySet()) {
                 TierDisplay candidate = makeDisplay(tierlistName, entry.getKey(), entry.getValue(), tierlist, config);
                 if (candidate != null && allowed.test(candidate) && (best == null || compareTier(candidate.tier(), best.tier()) > 0)) {
@@ -197,17 +208,19 @@ public final class TierNametagDecorator {
                                            AshfallApi.TierlistData tierlist, MultiTiersConfig config) {
         if (rawTier == null || rawTier.isBlank() || rawTier.equalsIgnoreCase("UNRANKED")) return null;
         String normalizedTier = rawTier.trim().toUpperCase(Locale.ROOT);
+        boolean peakShown = false;
         if (config.showPeakTierInNametag && tierlist != null && tierlist.peakTiers() != null) {
             String peak = findValue(tierlist.peakTiers(), apiModeName(mode));
             if (peak != null && !peak.isBlank() && !peak.equalsIgnoreCase("UNRANKED")) {
                 String normalizedPeak = peak.trim().toUpperCase(Locale.ROOT);
                 if (tierRank(normalizedPeak) >= 0 && tierRank(normalizedPeak) > tierRank(normalizedTier)) {
                     normalizedTier = normalizedPeak;
+                    peakShown = true;
                 }
             }
         }
         if (tierRank(normalizedTier) < 0) return null;
-        return new TierDisplay(canonical(tierlistName), displayModeName(mode, tierlistName), normalizedTier, tierColor(normalizedTier));
+        return new TierDisplay(canonical(tierlistName), displayModeName(mode, tierlistName), normalizedTier, tierColor(normalizedTier), peakShown);
     }
 
     private static String apiModeName(String selectedMode) {
@@ -253,7 +266,7 @@ public final class TierNametagDecorator {
 
     private static String canonical(String value) {
         return switch (value.toLowerCase(Locale.ROOT)) {
-            case "subtiers" -> "SubTiers"; case "cistiers" -> "CisTiers"; case "atiers" -> "ATiers";
+            case "subtiers" -> "SubTiers"; case "cistiers" -> "CISTiers"; case "atiers" -> "ATiers";
             case "mytiers" -> "MyTiers"; case "pvphq" -> "PvPHQ"; case "pvptiers" -> "PvPTiers";
             case "mcpvp" -> "MCPvP"; case "novatiers" -> "NovaTiers"; case "mctiers" -> "MCTiers";
             default -> value;
@@ -288,11 +301,15 @@ public final class TierNametagDecorator {
         // Keep the mode icon on the outside edge of each nameplate side:
         // before the tier on the left, after the tier on the right.
         if (icons && !rightSide) appendModeIcon(out, display.tierlist, display.mode, false);
+        // A peak tier gets "^" on the side next to the name: "LT2^ | Name | ^LT1".
+        Style tierStyle = Style.EMPTY.withColor(TextColor.fromRgb(visibleTierColor & 0xFFFFFF));
+        if (display.peak && rightSide) out.append(Component.literal("^").setStyle(tierStyle));
         if (retiredModern) {
             out.append(Component.literal("(R) ").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xB3D4F9))));
             tier = tier.substring(1);
         }
-        out.append(Component.literal(tier).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(visibleTierColor & 0xFFFFFF))));
+        out.append(Component.literal(tier).setStyle(tierStyle));
+        if (display.peak && !rightSide) out.append(Component.literal("^").setStyle(tierStyle));
         if (icons && rightSide) appendModeIcon(out, display.tierlist, display.mode, true);
         return out;
     }
@@ -313,8 +330,7 @@ public final class TierNametagDecorator {
 
     private static int tierColor(String tier) {
         String value = tier.toUpperCase(Locale.ROOT);
-        if (value.startsWith("R")) return 0xFF8C929B;
-        return com.multitiers.client.TierColors.get(value, 0xFFFFFFFF);
+        return com.multitiers.client.TierColors.get(value, value.startsWith("R") ? 0xFF262E3C : 0xFFFFFFFF);
     }
 
     private static String modeGlyph(String mode) {

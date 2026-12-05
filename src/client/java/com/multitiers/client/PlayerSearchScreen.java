@@ -101,21 +101,9 @@ public class PlayerSearchScreen extends Screen {
             Map.entry("ELYTRASPEAR", new ModeStyle(0xFF62482A, "🔱"))
     );
 
-    private static final Map<String, Integer> TIER_COLORS = Map.ofEntries(
-            Map.entry("LT5", 0xFF655B79), Map.entry("MT5", 0xFF7A6E90), Map.entry("HT5", 0xFF8F82A8),
-            Map.entry("LT4", 0xFF655B79), Map.entry("MT4", 0xFF7A6E90), Map.entry("HT4", 0xFF8F82A8),
-            Map.entry("LT3", 0xFFC67B43), Map.entry("MT3", 0xFFDF8D4E), Map.entry("HT3", 0xFFF89F5A),
-            Map.entry("LT2", 0xFFA0A7B2), Map.entry("MT2", 0xFFB2BDCC), Map.entry("HT2", 0xFFC4D3E7),
-            Map.entry("LT1", 0xFFD5B355), Map.entry("MT1", 0xFFDEB648), Map.entry("HT1", 0xFFE8BA3A),
-            // Retired tiers: black (as on nametags) is unreadable on the dark panel, so use muted grey.
-            Map.entry("RLT2", 0xFF8C929B), Map.entry("RMT2", 0xFF8C929B), Map.entry("RHT2", 0xFF8C929B),
-            Map.entry("RLT1", 0xFF8C929B), Map.entry("RMT1", 0xFF8C929B), Map.entry("RHT1", 0xFF8C929B)
-    );
-
-    /** Tier colors from the settings; retired tiers stay grey so they read on the dark panel. */
+    /** Tier colors from the settings, retired tiers included. */
     private static int profileTierColor(String tier) {
         String key = tier == null ? "" : tier.trim().toUpperCase(Locale.ROOT);
-        if (TIER_COLORS.containsKey(key) && key.startsWith("R")) return TIER_COLORS.get(key);
         return TierColors.get(key, 0xFFB8C2D1);
     }
 
@@ -656,7 +644,7 @@ public class PlayerSearchScreen extends Screen {
             case 3 -> "MCPvP";
             case 4 -> "SubTiers";
             case 5 -> "NovaTiers";
-            case 6 -> "CisTiers";
+            case 6 -> "CISTiers";
             case 7 -> "ATiers";
             case 8 -> "MyTiers";
             default -> name;
@@ -802,8 +790,7 @@ public class PlayerSearchScreen extends Screen {
             // Icons are hard to read at text size: every style is drawn larger, around the same center.
             boolean minimal = ModeIcons.STYLE_CLASSIC.equals(com.multitiers.client.MultiTiersConfig.get().modeIconStyle);
             com.multitiers.client.compat.Compat.translate(context, centerX, centerY - 3.66F);
-            // Minimalist icons are solid blocks with a shadow: at full size they touch the tier text
-            com.multitiers.client.compat.Compat.scale(context, minimal ? 1.4F : 1.7F);
+            com.multitiers.client.compat.Compat.scale(context, minimal ? 1.22F : 1.7F); // Minimalist: the first version's size
             // width() counts the 1 px gap after a glyph: centre on the picture itself
             com.multitiers.client.compat.Compat.translate(context, -(font.width(sprite) - 1) / 2.0F, 0);
             // Only Minimalist icons get Minecraft's text shadow here: tierlist icons stay flat (a shadow

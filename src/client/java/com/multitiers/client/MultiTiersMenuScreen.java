@@ -189,8 +189,8 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
                         displayRow("toggle.chat", () -> c.chatDisplay, v -> c.chatDisplay = v))),
                 new Group(Page.PROFILE, null, List.of( // the section title already says "Tier display"
                         choiceRow("option.displayed",
-                                new String[]{"selected", "adaptive_highest", "absolute_highest"},
-                                new String[]{"value.selected", "value.adaptive", "value.absolute"},
+                                new String[]{"selected", "absolute_highest", "adaptive_highest"},
+                                new String[]{"value.selected", "value.absolute", "value.adaptive"},
                                 () -> c.displayedTier, v -> c.displayedTier = v, () -> displayDescription(c)),
                         choiceRow("option.retired", new String[]{"classic", "modern"},
                                 new String[]{"value.classic", "value.modern"},
@@ -227,9 +227,9 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         return false;
     }
 
-    private List<String> visibleTiers() {
-        if (filter.isBlank() || has(t("nav.colors"))) return TierColors.TIERS;
-        return TierColors.TIERS.stream().filter(this::has).toList();
+    private List<String> visibleTiers(List<String> tiers, String groupKey) {
+        if (filter.isBlank() || has(t("nav.colors")) || (groupKey != null && has(t(groupKey)))) return tiers;
+        return tiers.stream().filter(this::has).toList();
     }
 
     /** A group without a title (the section title already names it) sits right under the section line. */
@@ -284,11 +284,16 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
             placed.add(new Placed(Item.PRIORITIES, Page.PRIORITIES, null, null, null, y[0] + 4, priorities.height(), false));
             y[0] += 4 + priorities.height() + GROUP_GAP;
         }
-        List<String> tiers = visibleTiers();
-        if (!tiers.isEmpty()) {
+        // Regular tiers under the section title, retired tiers in a titled frame of their own.
+        String[] colorGroups = {null, "group.retired_colors"};
+        List<List<String>> colorTiers = List.of(TierColors.TIERS, TierColors.RETIRED_TIERS);
+        for (int g = 0; g < colorGroups.length; g++) {
+            List<String> tiers = visibleTiers(colorTiers.get(g), colorGroups[g]);
+            if (tiers.isEmpty()) continue;
             startSection.accept(Page.COLORS);
+            Group frame = new Group(Page.COLORS, colorGroups[g], List.of());
             int frameY = y[0];
-            int rowY = frameY + headingH(null);
+            int rowY = frameY + headingH(frame);
             List<Placed> rows = new ArrayList<>();
             for (int i = 0; i < tiers.size(); i++) {
                 String tier = tiers.get(i);
@@ -296,7 +301,6 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
                 rows.add(new Placed(Item.TIER, Page.COLORS, null, null, tier, rowY, h, i == 0));
                 rowY += h;
             }
-            Group frame = new Group(Page.COLORS, null, List.of());
             placed.add(new Placed(Item.GROUP, Page.COLORS, frame, null, null, frameY, rowY - frameY, false));
             placed.addAll(rows);
             y[0] = rowY + GROUP_GAP;

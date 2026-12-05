@@ -14,6 +14,9 @@ public final class TierColors {
             "HT1", "MT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3",
             "HT4", "MT4", "LT4", "HT5", "MT5", "LT5", "HT6", "MT6", "LT6", "ST6");
 
+    /** Retired tiers, in their own list under the regular ones; strongest first, as above. */
+    public static final List<String> RETIRED_TIERS = List.of("RHT1", "RMT1", "RLT1", "RHT2", "RMT2", "RLT2");
+
     // The colors the mod has always used; tier 6 and ST6 follow the usual dark brown/grey.
     private static final Map<String, Integer> DEFAULTS = new LinkedHashMap<>();
     static {
@@ -23,6 +26,7 @@ public final class TierColors {
         put("HT4", 0x8F82A8); put("MT4", 0x7A6E90); put("LT4", 0x655B79);
         put("HT5", 0x8F82A8); put("MT5", 0x7A6E90); put("LT5", 0x655B79);
         put("HT6", 0x4C3B30); put("MT6", 0x45352B); put("LT6", 0x362921); put("ST6", 0x383838);
+        for (String tier : RETIRED_TIERS) put(tier, 0x262E3C);
     }
 
     private static void put(String tier, int rgb) { DEFAULTS.put(tier, 0xFF000000 | rgb); }

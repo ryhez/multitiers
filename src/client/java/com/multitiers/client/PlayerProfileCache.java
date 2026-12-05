@@ -118,7 +118,7 @@ public final class PlayerProfileCache {
         if (value == null) return "";
         return switch (value.toLowerCase(Locale.ROOT)) {
             case "subtiers" -> "SubTiers";
-            case "cistiers" -> "CisTiers";
+            case "cistiers" -> "CISTiers";
             case "atiers" -> "ATiers";
             case "mytiers" -> "MyTiers";
             case "pvphq" -> "PvPHQ";

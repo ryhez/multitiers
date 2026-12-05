@@ -29,7 +29,7 @@ final class PriorityEditor {
     private static final String[] PRESET_LABELS = {"preset.global", "preset.cis", "preset.elo", "preset.other", "preset.all"};
     private static final String[][] PRESETS = {
             {"GLOBAL", "PvPTiers", "MCTiers", "SubTiers"},
-            {"CIS", "ATiers", "MyTiers", "CisTiers"},
+            {"CIS", "ATiers", "MyTiers", "CISTiers"},
             {"ELO", "MCPvP", "PvPHQ"},
             {"OTHER", "NovaTiers"}
     };

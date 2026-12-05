@@ -68,7 +68,7 @@ public final class MultiTiersConfig {
     public Map<String, Integer> tierColors = new LinkedHashMap<>();
 
     public static List<String> defaultTierlists() {
-        return new ArrayList<>(List.of("MCTiers", "PvPTiers", "PvPHQ", "MCPvP", "SubTiers", "NovaTiers", "CisTiers", "ATiers", "MyTiers"));
+        return new ArrayList<>(List.of("MCTiers", "PvPTiers", "PvPHQ", "MCPvP", "SubTiers", "NovaTiers", "CISTiers", "ATiers", "MyTiers"));
     }
 
     public void normalize() {
@@ -82,6 +82,8 @@ public final class MultiTiersConfig {
         if (leftTierlistsEnabled == null) leftTierlistsEnabled = new LinkedHashMap<>();
         if (rightTierlistsEnabled == null) rightTierlistsEnabled = new LinkedHashMap<>();
         if (tierColors == null) tierColors = new LinkedHashMap<>();
+        // CisTiers became CISTiers: move saved per-tierlist choices to the new name.
+        for (Map<String, ?> map : List.of(leftModes, rightModes, leftTierlistsEnabled, rightTierlistsEnabled)) renameKey(map, "CisTiers", "CISTiers");
         if (configVersion < 2) {
             modeIconStyle = "tierlist";
             configVersion = 2;
@@ -104,6 +106,13 @@ public final class MultiTiersConfig {
         // Migrate the previous single-tierlist settings without discarding the user's choice.
         if (leftMode != null && !leftMode.isBlank()) leftModes.putIfAbsent(leftTierlist, leftMode);
         if (rightMode != null && !rightMode.isBlank()) rightModes.putIfAbsent(rightTierlist, rightMode);
+    }
+
+    private static <V> void renameKey(Map<String, V> map, String from, String to) {
+        if (map.containsKey(from)) {
+            V value = map.remove(from);
+            map.putIfAbsent(to, value);
+        }
     }
 
     private static List<String> normalizeOrder(List<String> existing, List<String> defaults) {
