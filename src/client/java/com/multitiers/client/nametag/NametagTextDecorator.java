@@ -52,8 +52,11 @@ public final class NametagTextDecorator {
         return LABEL_MEMO.get(new LabelKey(label.getId(), original), original, null, () -> {
             Component decorated = compute(original);
             if (decorated != original) return decorated;
-            String owner = labelOwner(label);
-            return owner == null ? original : decorateAsPlayer(original, owner);
+            net.minecraft.world.entity.player.Player owner = labelOwner(label);
+            // Only a label that stands in for the player's name gets the tiers: not when the player's own
+            // nametag already shows them, and not on lines without a name (health "20 ❤", scores).
+            if (owner == null || nameTagShown(owner) || !hasNameLikeWord(firstLine(original))) return original;
+            return decorateAsPlayer(original, Compat.accountName(owner));
         });
     }
 
@@ -206,10 +209,10 @@ public final class NametagTextDecorator {
      * entities), else the player standing right under it. Plugins often teleport the label
      * every tick instead of seating it, so riding alone misses those servers.
      */
-    public static String labelOwner(Entity display) {
+    public static net.minecraft.world.entity.player.Player labelOwner(Entity display) {
         Entity vehicle = display.getVehicle();
         for (int depth = 0; vehicle != null && depth < 4; depth++) {
-            if (vehicle instanceof net.minecraft.world.entity.player.Player player) return Compat.accountName(player);
+            if (vehicle instanceof net.minecraft.world.entity.player.Player player) return player;
             vehicle = vehicle.getVehicle();
         }
         Minecraft client = Minecraft.getInstance();
@@ -224,7 +227,46 @@ public final class NametagTextDecorator {
             double distance = dx * dx + dz * dz;
             if (distance < bestDistance) { bestDistance = distance; best = player; }
         }
-        return best == null ? null : Compat.accountName(best);
+        return best;
+    }
+
+    /** Whether the player's vanilla nametag is drawn (it already carries the tiers). */
+    private static boolean nameTagShown(net.minecraft.world.entity.player.Player player) {
+        if (player.isInvisible()) return false;
+        net.minecraft.world.scores.Team team = player.getTeam();
+        if (team == null) return true;
+        Minecraft client = Minecraft.getInstance();
+        boolean sameTeam = client.player != null && team.isAlliedTo(client.player.getTeam());
+        return switch (team.getNameTagVisibility()) {
+            case NEVER -> false;
+            case HIDE_FOR_OTHER_TEAMS -> sameTeam;
+            case HIDE_FOR_OWN_TEAM -> !sameTeam;
+            default -> true;
+        };
+    }
+
+    private static String firstLine(Component label) {
+        for (String line : label.getString().split("\n")) if (!line.isBlank()) return line;
+        return "";
+    }
+
+    /** A run of 3+ name characters with a letter in it, so "20 ❤" or "HP 20" is not a name. */
+    private static boolean hasNameLikeWord(String text) {
+        String folded = fold(text);
+        int run = 0;
+        boolean letter = false;
+        for (int i = 0; i <= folded.length(); i++) {
+            char c = i < folded.length() ? folded.charAt(i) : ' ';
+            if (nameChar(c)) {
+                run++;
+                letter |= Character.isLetter(c);
+            } else {
+                if (run >= 3 && letter) return true;
+                run = 0;
+                letter = false;
+            }
+        }
+        return false;
     }
 
     /** Wrapped lines of a decorated Text Display, kept while the decorated text and width stay the same. */

@@ -43,7 +43,8 @@ public final class AshfallApi {
         JsonElement dataElement = root.has("data") ? root.get("data") : root;
         if (!dataElement.isJsonObject()) return null;
         JsonObject data = dataElement.getAsJsonObject();
-        JsonElement tiersElement = firstObjectField(data, "active_tiers", "tiers");
+        // "tiers" has every tier, retired ones (RLT2) included; "active_tiers" leaves them out.
+        JsonElement tiersElement = firstObjectField(data, "tiers", "active_tiers");
         JsonElement peaksElement = firstObjectField(data,
                 "peak_tiers", "peakTiers", "peak_rating", "peakRating", "peaks");
         Map<String, String> tiers = tiersElement != null && tiersElement.isJsonObject()
@@ -158,7 +159,7 @@ public final class AshfallApi {
             }
 
             JsonObject section = child.getAsJsonObject();
-            JsonElement tiersElement = firstObjectField(section, "active_tiers", "tiers");
+            JsonElement tiersElement = firstObjectField(section, "tiers", "active_tiers");
             if (tiersElement != null && tiersElement.isJsonObject()) {
                 Map<String, String> tiers = readStringMap(tiersElement.getAsJsonObject());
                 JsonElement peaksElement = firstObjectField(section,
