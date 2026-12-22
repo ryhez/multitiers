@@ -64,6 +64,24 @@ tasks {
         )
         inputs.properties(props)
         filesMatching(listOf("fabric.mod.json", "*.mixins.json")) { expand(props) }
+        if (sc.current.parsed >= "26.3") {
+            // The game compiles shaders to SPIR-V: numbered inputs and outputs, another name of the vertex
+            // index, and the texture matrix second in DynamicTransforms.
+            val counters = mutableMapOf<String, Int>()
+            filesMatching(listOf("**/*.vsh", "**/*.fsh")) {
+                val file = path
+                filter { line: String ->
+                    val direction = Regex("^(?:flat )?(in|out) ").find(line)?.groupValues?.get(1)
+                    when {
+                        line.startsWith("#version") -> "$line\n#extension GL_ARB_separate_shader_objects : require"
+                        direction != null -> "layout(location = ${counters.merge("$file $direction", 1, Int::plus)!! - 1}) $line"
+                        line.trim() == "mat4 ModelViewMat;" -> "$line\n    mat4 TextureMat;"
+                        line.trim() == "mat4 TextureMat;" -> ""
+                        else -> line.replace("gl_VertexID", "gl_VertexIndex")
+                    }
+                }
+            }
+        }
     }
 
     withType<Jar> {

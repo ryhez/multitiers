@@ -22,5 +22,5 @@ and in the string replacements in `stonecutter.gradle.kts`.
 Checked: every range compiles; mixin targets (`GuiMessage.Line.content`, `PlayerTabOverlay.getNameForDisplay`,
 `EntityRenderer.getNameTag` or old `render`, `TextDisplayRenderer.extractRenderState`/`splitLines` or old
 `renderInner`) were found with javap in every Minecraft version, and the vanilla code still calls them.
-Started from the source to the main menu, with all mixins applied: 1.21, 1.21.2, 1.21.9 and 26.3.
-Not checked: the other versions were not started, and no version was tested in a world or on a server.
+Tested in a world, with the menus open: 1.21, 1.21.5, 1.21.8, 1.21.11, 26.1, 26.2 and 26.3.
+Not tested in the game with the current look: 1.21.2 – 1.21.3.

@@ -7,6 +7,7 @@ import com.mojang.serialization.JsonOps;
 import com.multitiers.client.UiTheme.Kind;
 import com.multitiers.client.nametag.ModeIcons;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -275,6 +276,9 @@ public class PlayerSearchScreen extends Screen {
         }
     }
 
+    /** Hides Screen.font, so the screen draws and measures with the interface style's font. */
+    private final Font font = uiFont();
+
     public PlayerSearchScreen() { this(null); }
     public PlayerSearchScreen(Screen parent) {
         super(Component.literal("MultiTiers"));
@@ -287,15 +291,18 @@ public class PlayerSearchScreen extends Screen {
             int x = (this.width - fieldWidth) / 2;
             String previous = nameField == null ? "" : nameField.getValue();
             // The field draws no vanilla box; a glass box is drawn behind it in render().
-            nameField = new EditBox(font, x + 6, this.height / 2 - 16, fieldWidth - 12, 12,
+            nameField = new EditBox(font, x + 10, this.height / 2 - 16, fieldWidth - 20, 12,
                     Component.literal("Minecraft username"));
             nameField.setBordered(false);
             nameField.setMaxLength(16);
             nameField.setValue(previous);
-            nameField.setHint(Component.literal(t("search.placeholder")));
             addRenderableWidget(nameField);
             setInitialFocus(nameField);
         }
+    }
+
+    private List<net.minecraft.util.FormattedCharSequence> errorLines() {
+        return error.isEmpty() ? List.of() : font.split(Component.literal(error), Math.max(80, width - 48));
     }
 
     private int searchButtonX() { return (this.width - Math.min(260, this.width - 80)) / 2; }
@@ -828,10 +835,18 @@ public class PlayerSearchScreen extends Screen {
 
     @Override public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
         if (minecraft != null && minecraft.level == null) renderPanorama(context, delta);
-        context.fill(0, 0, width, height, BACKDROP);
+        backdrop(context, width, height);
         if (player == null && nameField != null) {
-            glass(context, searchButtonX(), height / 2 - 22, searchButtonW(), 20, RADIUS, RAISED,
-                    nameField.isFocused() ? LINE_STRONG : LINE);
+            // One pane behind the whole form, so its text is readable over a bright world.
+            int paneW = Math.min(width - 8, Math.max(searchButtonW(), font.width(t("search.desc"))) + 32);
+            int errorH = 0;
+            for (net.minecraft.util.FormattedCharSequence line : errorLines()) {
+                paneW = Math.max(paneW, font.width(line) + 32);
+                errorH += 12;
+            }
+            int top = height / 2 - 70;
+            pane(context, (width - paneW) / 2, top, paneW, searchButtonY() + 36 - top + errorH);
+            control(context, searchButtonX(), height / 2 - 22, searchButtonW(), 20, nameField.isFocused());
         }
     }
 
@@ -844,12 +859,11 @@ public class PlayerSearchScreen extends Screen {
             int bx = searchButtonX(), by = searchButtonY(), bw = searchButtonW();
             button(context, font, bx, by, bw, 20, loading ? t("search.searching") : t("search.button"), Kind.SECONDARY,
                     !loading && inside(mouseX, mouseY, bx, by, bw, 20));
-            if (!error.isEmpty()) {
-                int y = by + 32;
-                for (net.minecraft.util.FormattedCharSequence line : font.split(Component.literal(error), Math.max(80, width - 48))) {
-                    context.drawCenteredString(font, line, center, y, DANGER);
-                    y += 12;
-                }
+            placeholder(context, nameField, t("search.placeholder"));
+            int y = by + 28;
+            for (net.minecraft.util.FormattedCharSequence line : errorLines()) {
+                context.drawString(font, line, center - font.width(line) / 2, y, DANGER, true);
+                y += 12;
             }
             return;
         }
@@ -860,8 +874,8 @@ public class PlayerSearchScreen extends Screen {
         int panelBottom = height - 42;
         int split = left + Math.min(210, (right - left) / 3);
 
-        panel(context, left, panelTop, split - 8 - left, panelBottom - panelTop);
-        panel(context, split, panelTop, right - split, panelBottom - panelTop);
+        pane(context, left, panelTop, split - 8 - left, panelBottom - panelTop);
+        pane(context, split, panelTop, right - split, panelBottom - panelTop);
         int previewPanelRight = split - 8;
         int previewPanelCenter = (left + previewPanelRight) / 2;
         textCentered(context, font, player.username(), previewPanelCenter, 24, TEXT);
@@ -916,6 +930,8 @@ public class PlayerSearchScreen extends Screen {
             // The name tag is only drawn within 64 blocks of the camera; keep the preview far away.
             var camera = minecraft.gameRenderer.getMainCamera().getPosition();
             previewPlayer.setPos(camera.x + 1000.0, camera.y, camera.z);
+            // Otherwise tick() takes the distance from the old position for walking and swings the legs.
+            previewPlayer.setOldPosAndRot();
             Quaternionf modelRotation = new Quaternionf()
                     .rotationZ((float) Math.PI)
                     .rotateY((float) Math.toRadians(previewRotation));
@@ -948,7 +964,7 @@ public class PlayerSearchScreen extends Screen {
                     drawModeIcon(context, best.tierlist(), best.mode(), itemCenter, infoY + 47.0F);
 
                     int tierColor = profileTierColor(best.tier());
-                    context.drawCenteredString(font, Component.literal(best.tier()),
+                    textCentered(context, font, best.tier(),
                             itemCenter, infoY + 50, tierColor);
                 }
             }
@@ -984,7 +1000,7 @@ public class PlayerSearchScreen extends Screen {
                 int cardBottom = y + entry.height();
                 boolean headerHover = mouseX >= cardLeft && mouseX < cardRight && mouseY >= y && mouseY < y + 22
                         && mouseY >= viewportTop && mouseY < viewportBottom;
-                glass(context, cardLeft, y, cardRight - cardLeft, cardBottom - y, RADIUS + 1, RAISED, LINE);
+                card(context, cardLeft, y, cardRight - cardLeft, cardBottom - y);
                 if (headerHover) hoverFill(context, cardLeft + 2, y + 2, cardRight - cardLeft - 4, 19);
                 boolean collapsed = collapsedTierlists.contains(entry.tierlist());
                 if (!collapsed) context.fill(cardLeft + 1, y + 22, cardRight - 1, y + 23, LINE);
@@ -1001,11 +1017,11 @@ public class PlayerSearchScreen extends Screen {
                 String tier = entry.tier().toUpperCase(Locale.ROOT);
                 String compactTier = compactTierLabel(tier);
                 int tierColor = profileTierColor(tier);
-                context.drawCenteredString(font, Component.literal(compactTier),
+                textCentered(context, font, compactTier,
                         entry.x() + entry.width() / 2, y + 19, tierColor);
                 if (entry.peak() != null && !entry.peak().isBlank()) {
                     String compactPeak = compactTierLabel(entry.peak());
-                    context.drawCenteredString(font, Component.literal("(" + compactPeak + ")"),
+                    textCentered(context, font, "(" + compactPeak + ")",
                             entry.x() + entry.width() / 2, y + 30, TEXT_3);
                 }
 
@@ -1160,6 +1176,11 @@ public class PlayerSearchScreen extends Screen {
             }
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override public void removed() {
+        super.removed();
+        com.multitiers.client.glass.Glass.release();
     }
 
     @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }

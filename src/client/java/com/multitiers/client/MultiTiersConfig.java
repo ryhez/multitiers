@@ -24,6 +24,8 @@ public final class MultiTiersConfig {
         return thread;
     });
 
+    /** Interface style of the mod's screens: true is Modern (glass), false is Minecraft (flat, square). */
+    public boolean modernUi = true;
     public boolean tierTaggerEnabled = true;
     public boolean showModeIcon = true;
     /** Mode icons in the TAB list. */

@@ -1,10 +1,13 @@
 package com.multitiers.client.compat;
 
 import com.mojang.authlib.GameProfile;
+import com.multitiers.client.mixin.FontAccessor;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.network.chat.Style;
@@ -60,6 +63,36 @@ public final class Compat {
         return style.withFont(new FontDescription.Resource(id));
         //?} else
         //return style.withFont(id);
+    }
+
+    private static final int UI_FONT_SCALES = 6; // files font/ui_1.json to ui_6.json
+
+    /**
+     * The game's font with its default glyphs taken from multitiers:ui_&lt;scale&gt;; scale 0 keeps the
+     * game's own. The scale is asked for every glyph, so one Font follows the GUI scale and the settings.
+     */
+    public static Font uiFont(IntSupplier scale) {
+        //? if >=1.21.9 {
+        Font.Provider game = ((FontAccessor) Minecraft.getInstance().font).multitiers$glyphs();
+        FontDescription[] fonts = new FontDescription[UI_FONT_SCALES + 1];
+        fonts[0] = FontDescription.DEFAULT;
+        for (int i = 1; i < fonts.length; i++) {
+            fonts[i] = new FontDescription.Resource(ResourceLocation.fromNamespaceAndPath("multitiers", "ui_" + i));
+        }
+        return new Font(new Font.Provider() {
+            @Override public net.minecraft.client.gui.GlyphSource glyphs(FontDescription font) {
+                return game.glyphs(FontDescription.DEFAULT.equals(font) ? fonts[Math.min(scale.getAsInt(), UI_FONT_SCALES)] : font);
+            }
+            @Override public net.minecraft.client.gui.font.glyphs.EffectGlyph effect() { return game.effect(); }
+        });
+        //?} else {
+        /*var game = ((FontAccessor) Minecraft.getInstance().font).multitiers$glyphs();
+        ResourceLocation[] fonts = new ResourceLocation[UI_FONT_SCALES + 1];
+        fonts[0] = Minecraft.DEFAULT_FONT;
+        for (int i = 1; i < fonts.length; i++) fonts[i] = ResourceLocation.fromNamespaceAndPath("multitiers", "ui_" + i);
+        return new Font(font -> game.apply(Minecraft.DEFAULT_FONT.equals(font)
+                ? fonts[Math.min(scale.getAsInt(), UI_FONT_SCALES)] : font), false);
+        *///?}
     }
 
     /** Chat line (overlay=false) or action-bar text (overlay=true) for the local player. */

@@ -29,6 +29,14 @@ class MultiTiersConfigTest {
     }
 
     @Test
+    void interfaceStyleIsModernUntilChanged() {
+        assertTrue(load("{\"configVersion\":4}").modernUi, "old file without the field");
+        MultiTiersConfig config = load("{}");
+        config.modernUi = false;
+        assertFalse(load(new Gson().toJson(config)).modernUi);
+    }
+
+    @Test
     void renamesCisTiersAndReplacesUnknownValues() {
         MultiTiersConfig config = load("""
                 {"configVersion":4,"leftModes":{"CisTiers":"AXE"},"leftPriorityOrder":["CisTiers"],

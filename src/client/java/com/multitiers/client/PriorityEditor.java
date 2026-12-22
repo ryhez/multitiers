@@ -79,7 +79,7 @@ final class PriorityEditor {
         drawTab(ctx, x, tabW, t("side.left"), leftSide, mouseX, hoverY);
         drawTab(ctx, x + tabW + 4, tabW, t("side.right"), !leftSide, mouseX, hoverY);
 
-        glass(ctx, x, listTop(), w, listHeight(), RADIUS, RAISED, LINE);
+        card(ctx, x, listTop(), w, listHeight());
         List<String> values = order(MultiTiersConfig.get());
         if (draggingIndex >= 0 && draggingIndex < values.size()) {
             // Preview the final order: rows slide into the gap while the grabbed row follows the pointer.
@@ -89,8 +89,7 @@ final class PriorityEditor {
             preview.add(target, grabbed);
             for (int i = 0; i < preview.size(); i++) {
                 if (i == target) {
-                    ctx.fill(x + 4, rowY(i), x + w - 4, rowY(i) + ROW_H - 2, 0x14FFFFFF);
-                    roundOutline(ctx, x + 4, rowY(i), w - 8, ROW_H - 2, 0, LINE_STRONG);
+                    glass(ctx, x + 4, rowY(i), w - 8, ROW_H - 2, 8, 0x10FFFFFF, LINE_STRONG);
                 } else {
                     drawRow(ctx, preview.get(i), i, rowY(i), mouseX, hoverY, false);
                 }
@@ -113,7 +112,7 @@ final class PriorityEditor {
         if (modeMenu != null) renderModeMenu(ctx, mouseX, mouseY);
         if (!presetsOpen) return;
         int mx = menuX(), my = menuY();
-        glass(ctx, mx, my, MENU_W, MENU_H, RADIUS, 0xE61C1F23, LINE_STRONG);
+        popup(ctx, mx, my, MENU_W, MENU_H);
         for (int i = 0; i < PRESET_KEYS.length; i++) {
             int iy = my + 4 + i * MENU_ITEM_H;
             boolean hover = inside(mouseX, mouseY, mx + 4, iy, MENU_W - 8, MENU_ITEM_H);
@@ -146,7 +145,7 @@ final class PriorityEditor {
     private void renderModeMenu(GuiGraphics ctx, int mouseX, int mouseY) {
         List<String> modes = PlayerProfileCache.getAvailableModes(modeMenu);
         String current = modes(MultiTiersConfig.get()).getOrDefault(modeMenu, "");
-        glass(ctx, modeMenuX, modeMenuY, modeMenuW, modes.size() * MODE_H + 4, RADIUS, 0xF01C1F23, LINE_STRONG);
+        popup(ctx, modeMenuX, modeMenuY, modeMenuW, modes.size() * MODE_H + 4);
         for (int i = 0; i < modes.size(); i++) {
             String mode = modes.get(i);
             int iy = modeMenuY + 2 + i * MODE_H;
@@ -173,9 +172,11 @@ final class PriorityEditor {
 
     private void drawTab(GuiGraphics ctx, int tx, int tw, String label, boolean active, int mx, int my) {
         boolean hover = inside(mx, my, tx, y, tw, TAB_H);
-        if (active) glass(ctx, tx, y, tw, TAB_H, RADIUS, hover ? HOVER : RAISED, LINE_STRONG);
+        if (active) control(ctx, tx, y, tw, TAB_H, true);
         else if (hover) hoverFill(ctx, tx, y, tw, TAB_H);
-        textCentered(ctx, tr, tr.plainSubstrByWidth(label, tw - 8), tx + tw / 2, y + 8, active || hover ? TEXT : TEXT_2);
+        String shown = tr.plainSubstrByWidth(label, tw - 8);
+        if (active) text(ctx, tr, shown, tx + tw / 2 - tr.width(shown) / 2, y + 8, TEXT);
+        else textCentered(ctx, tr, shown, tx + tw / 2, y + 8, hover ? TEXT : TEXT_2);
     }
 
     private void drawRow(GuiGraphics ctx, String tierlist, int index, int ry, int mouseX, int mouseY, boolean floating) {
@@ -185,8 +186,7 @@ final class PriorityEditor {
         int x0 = x + 4;
         int x1 = x + w - 4;
         if (floating) {
-            ctx.fill(x0, ry, x1, ry + ROW_H - 2, 0xE6343840);
-            roundOutline(ctx, x0, ry, x1 - x0, ROW_H - 2, 0, LINE_STRONG);
+            glass(ctx, x0, ry, x1 - x0, ROW_H - 2, 8, 0xB8343840, LINE_STRONG);
         } else if (hover) {
             hoverFill(ctx, x0, ry, x1 - x0, ROW_H - 2);
         }
@@ -210,7 +210,7 @@ final class PriorityEditor {
             MutableComponent sprite = ModeIcons.sprite(tierlist, mode);
             if (sprite != null) ctx.drawString(tr, sprite, labelX - 4 - tr.width(sprite), textY, 0xFFFFFFFF, false);
         }
-        toggle(ctx, toggleX(), ry + (ROW_H - 2) / 2 - 6, isEnabled);
+        toggle(ctx, toggleX(), ry + (ROW_H - 2) / 2 - 6, isEnabled, (leftSide ? "left/" : "right/") + tierlist);
     }
 
     /** Returns true when the click belongs to the editor. */

@@ -161,9 +161,12 @@ def prepare(path):
         inner = SMOOTH_SIZE - 2
         scale = inner / max(im.size)
         im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
+    while pixel_art and max(im.size) % 16:
+        im = im.resize((im.width * 2, im.height * 2), Image.NEAREST)
     side = max(im.size) if pixel_art else SMOOTH_SIZE
-    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    canvas.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+    # Half a GUI pixel of margin above and below: with ascent 8 and height 9 the icon is centred on the text.
+    canvas = Image.new("RGBA", (side, side + side // 8), (0, 0, 0, 0))
+    canvas.paste(im, ((side - im.width) // 2, (canvas.height - im.height) // 2))
     return canvas
 
 
@@ -178,7 +181,7 @@ def main():
         prepare(SRC / rel).save(out_dir / name)
         char = chr(FIRST_CODEPOINT + index)
         providers.append({"type": "bitmap", "file": f"multitiers:font/modeicons/{name}",
-                          "ascent": 7, "height": 8, "chars": [char]})
+                          "ascent": 8, "height": 9, "chars": [char]})
         for mode in modes:
             glyphs.append((f"{tierlist}|{mode}", FIRST_CODEPOINT + index))
     (RES / "font/modeicons.json").write_text(json.dumps({"providers": providers}, indent=2), encoding="utf8")

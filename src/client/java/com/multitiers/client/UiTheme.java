@@ -1,40 +1,97 @@
 package com.multitiers.client;
 
+import com.multitiers.client.glass.Glass;
+import com.multitiers.client.compat.Compat;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
 /**
- * Shared look for every MultiTiers screen: flat dark grey translucent surfaces,
- * square corners, hairline edges and three text roles.
+ * Shared look for every MultiTiers screen: liquid glass panes and controls over calm translucent
+ * cards, and three text roles. While {@link Glass} is not active every shape falls back to a flat
+ * translucent fill with square corners and a hairline edge; the Minecraft interface style never starts it.
  */
 public final class UiTheme {
     private UiTheme() {}
 
-    // Backdrop is 80% transparent, panels 60% transparent; colors ~18% darker than the first theme.
-    public static final int BACKDROP = 0x33040506;
-    public static final int SURFACE = 0x66121417;
-    public static final int RAISED = 0x4D22262B;
-    public static final int HOVER = 0x66383D44;
-    public static final int PRESSED = 0x80474C53;
+    // Backdrop is 84% transparent, panels 68% transparent.
+    public static final int BACKDROP = 0x29040506;
+    public static final int SURFACE = 0x52121417;
+    public static final int RAISED = 0x3E22262B;
+    public static final int HOVER = 0x52383D44;
+    public static final int PRESSED = 0x66474C53;
     public static final int LINE = 0x2EFFFFFF;
     public static final int LINE_STRONG = 0x4DFFFFFF;
-    public static final int HIGHLIGHT = 0x1FFFFFFF;
+    public static final int HIGHLIGHT = 0x19FFFFFF;
 
     // Text roles.
     public static final int TEXT = 0xFFF0F2F4;
-    public static final int TEXT_2 = 0xFFB4BAC2;
-    public static final int TEXT_3 = 0xFF838A93;
+    public static final int TEXT_2 = 0xFFC8CDD4;
+    public static final int TEXT_3 = 0xFFA6ACB4;
 
-    /** Dark grey accent: selected tab, switches that are on, top priority row. */
-    public static final int ACCENT = 0xFF9EA5AE;
-    public static final int DANGER = 0xFFE5645A;
+    /** Active state: icon of the open page, selected list item, top priority row. */
+    public static final int ACCENT = 0xFF5AB0FF;
+    /** Switches that are on. */
+    private static final int ON = 0xFF34C759;
+    public static final int DANGER = 0xFFFF7D74;
     public static final int GOLD = 0xFFE8C267;
 
     public static final int RADIUS = 4;
+    public static final int WINDOW_RADIUS = 18;
+    /** Setting cards and other calm surfaces. */
+    public static final int CARD_RADIUS = 12;
+
+    private static final Glass.Style PANE = new Glass.Style(1, 1, 1, 10);
+    private static final Glass.Style BAR = new Glass.Style(1, 0.8F, 0.8F, 3);
+    private static final Glass.Style CONTROL = new Glass.Style(0, 1, 1, 2);
+    private static final Glass.Style POPUP = new Glass.Style(1, 0.4F, 0.7F, 10);
+    private static final Glass.Style FLAT = new Glass.Style(-1, 0, 0, 0);
 
     public enum Kind { PRIMARY, SECONDARY, DANGER }
+
+    /** Interface style: Modern (glass, Montserrat, Lucide icons) or Minecraft (flat squares, the game's font). */
+    static boolean modern() { return MultiTiersConfig.get().modernUi; }
+
+    /** First call of every screen: glass shows the world as it is, flat panels get a dimmed world. */
+    static void backdrop(GuiGraphics ctx, int width, int height) {
+        if (modern()) Glass.begin(ctx);
+        else Glass.release();
+        if (!Glass.active()) ctx.fill(0, 0, width, height, BACKDROP);
+    }
+
+    /** Fonts of the screens; both are the game's own font in the Minecraft style and follow the GUI scale. */
+    private static final class Fonts {
+        static final Font TEXT = Compat.uiFont(() -> modern() ? guiScale() : 0);
+        static final Font MODERN = Compat.uiFont(Fonts::guiScale);
+        static final Font HEADING = Compat.uiFont(() -> modern() ? guiScale() * 2 : 0);
+
+        private static int guiScale() { return (int) Minecraft.getInstance().getWindow().getGuiScale(); }
+    }
+    static Font uiFont() { return Fonts.TEXT; }
+    /** The font an interface style uses, whichever style is on now. */
+    static Font styleFont(boolean modern) { return modern ? Fonts.MODERN : Minecraft.getInstance().font; }
+    /** For text drawn at 2x: its glyphs have twice the pixels. */
+    static Font headingFont() { return Fonts.HEADING; }
+
+    /** Hint of an empty text field; the game's own hint always has a shadow. */
+    static void placeholder(GuiGraphics ctx, net.minecraft.client.gui.components.EditBox field, String s) {
+        if (field.getValue().isEmpty() && !field.isFocused()) text(ctx, uiFont(), s, field.getX(), field.getY(), TEXT_2);
+    }
+
+    /** Lucide icons of the Modern style, in the order of tools/gen_ui_font.py. */
+    enum Icon {
+        MONITOR, TROPHY, ARROW_UP_DOWN, PALETTE, USER_SEARCH, SEARCH, CHEVRON_LEFT, CHEVRON_RIGHT, X,
+        CHEVRON_DOWN, CHEVRON_UP, ROTATE_CCW, GRIP_VERTICAL
+    }
+
+    /** Draws a 12x12 icon of the Modern style. */
+    static void icon(GuiGraphics ctx, Icon icon, int x, int y, int color) {
+        ctx.drawString(uiFont(), Component.literal(String.valueOf((char) (0xF100 + icon.ordinal()))), x, y, color, true);
+    }
 
     /** Translated string from assets/multitiers/lang; follows the game language. */
     public static String t(String key, Object... args) {
@@ -48,6 +105,10 @@ public final class UiTheme {
     }
 
     public static void roundRect(GuiGraphics ctx, int x, int y, int w, int h, int r, int color) {
+        if (r > 0 && Glass.active()) {
+            Glass.draw(ctx, x, y, w, h, r, color, FLAT);
+            return;
+        }
         r = 0; // flat square style: corners are no longer rounded
         for (int dy = 0; dy < r; dy++) {
             int in = inset(r, dy);
@@ -80,57 +141,108 @@ public final class UiTheme {
         }
     }
 
-    /** Flat translucent surface with a hairline rim. */
+    /** Calm translucent surface with a hairline rim; it does not bend or blur what is behind it. */
     public static void glass(GuiGraphics ctx, int x, int y, int w, int h, int r, int fill, int rim) {
+        if (Glass.active()) {
+            Glass.draw(ctx, x, y, w, h, r, fill, new Glass.Style(-1, 0, (rim >>> 24) / 255F, 0));
+            return;
+        }
         ctx.fill(x, y, x + w, y + h, fill);
         roundOutline(ctx, x, y, w, h, 0, rim);
     }
 
-    public static void panel(GuiGraphics ctx, int x, int y, int w, int h) {
-        glass(ctx, x, y, w, h, RADIUS + 2, SURFACE, LINE);
+    /** Setting card on the window. */
+    static void card(GuiGraphics ctx, int x, int y, int w, int h) {
+        glass(ctx, x, y, w, h, CARD_RADIUS, Glass.active() ? 0x08FFFFFF : RAISED, LINE);
     }
 
-    /** Small grey pill on the left edge marks the selected item. */
+    /** The window itself. */
+    public static void pane(GuiGraphics ctx, int x, int y, int w, int h) {
+        if (Glass.active()) Glass.draw(ctx, x, y, w, h, WINDOW_RADIUS, 0, PANE);
+        else glass(ctx, x, y, w, h, 0, SURFACE, LINE);
+    }
+
+    /** Navigation that floats on the window: sidebar and header. */
+    public static void bar(GuiGraphics ctx, int x, int y, int w, int h, int r) {
+        if (Glass.active()) Glass.draw(ctx, x, y, w, h, r, 0, BAR);
+        else glass(ctx, x, y, w, h, 0, RAISED, LINE);
+    }
+
+    /** Capsule (or circle, when square) for buttons, tabs and fields; lit when hovered, selected or focused. */
+    public static void control(GuiGraphics ctx, int x, int y, int w, int h, boolean lit) {
+        if (Glass.active()) Glass.draw(ctx, x, y, w, h, h / 2F, lit ? 0x29FFFFFF : 0x0CFFFFFF, CONTROL);
+        else glass(ctx, x, y, w, h, 0, lit ? HOVER : RAISED, lit ? LINE_STRONG : LINE);
+    }
+
+    /** Dense frosted glass for dropdowns, which lie over text. */
+    public static void popup(GuiGraphics ctx, int x, int y, int w, int h) {
+        if (Glass.active()) Glass.draw(ctx, x, y, w, h, 10, 0x9A1C1F23, POPUP);
+        else glass(ctx, x, y, w, h, 0, 0xF01C1F23, LINE_STRONG);
+    }
+
+    /** Small pill on the left edge marks the selected item. */
     public static void selectedBar(GuiGraphics ctx, int x, int y, int h) {
         roundRect(ctx, x + 2, y + 4, 2, Math.max(2, h - 8), 1, ACCENT);
     }
 
     public static void hoverFill(GuiGraphics ctx, int x, int y, int w, int h) {
-        roundRect(ctx, x, y, w, h, RADIUS, HOVER);
+        roundRect(ctx, x, y, w, h, Math.min(h / 2, 10), Glass.active() ? HIGHLIGHT : HOVER);
     }
 
     public static void button(GuiGraphics ctx, Font tr, int x, int y, int w, int h,
                               String label, Kind kind, boolean hover) {
-        int fill = kind == Kind.PRIMARY ? (hover ? PRESSED : HOVER) : (hover ? HOVER : RAISED);
-        glass(ctx, x, y, w, h, RADIUS, fill, hover ? LINE_STRONG : LINE);
-        int color = kind == Kind.DANGER ? (hover ? DANGER : TEXT_2) : TEXT;
+        if (Glass.active()) {
+            control(ctx, x, y, w, h, hover || kind == Kind.PRIMARY);
+        } else {
+            int fill = kind == Kind.PRIMARY ? (hover ? PRESSED : HOVER) : (hover ? HOVER : RAISED);
+            glass(ctx, x, y, w, h, RADIUS, fill, hover ? LINE_STRONG : LINE);
+        }
+        int color = kind == Kind.DANGER ? DANGER : TEXT;
         String shown = tr.plainSubstrByWidth(label, Math.max(0, w - 8));
-        ctx.drawString(tr, Component.literal(shown), x + (w - tr.width(shown)) / 2, y + (h - 8) / 2, color);
+        text(ctx, tr, shown, x + (w - tr.width(shown)) / 2, y + (h - 8) / 2, color);
     }
 
-    /** 22x12 rounded switch; lighter grey track when on. */
-    public static void toggle(GuiGraphics ctx, int x, int y, boolean on) {
-        roundRect(ctx, x, y, 22, 12, 6, on ? 0xCC8A919A : 0x99353940);
-        roundOutline(ctx, x, y, 22, 12, 6, LINE);
-        int knobX = on ? x + 12 : x + 2;
-        roundRect(ctx, knobX, y + 2, 8, 8, 4, on ? 0xFFFFFFFF : 0xFFA4AAB2);
+    /** 22x12 switch: green when on. The key names the setting, so its knob can slide after a change. */
+    public static void toggle(GuiGraphics ctx, int x, int y, boolean on, String key) {
+        float at = slide(SLIDES, key, on, System.nanoTime() / 1_000_000L);
+        if (Glass.active()) {
+            roundRect(ctx, x, y, 22, 12, 6, 0x33FFFFFF);
+            if (at > 0) roundRect(ctx, x, y, 22, 12, 6, Math.round(255 * at) << 24 | ON & 0xFFFFFF);
+            Glass.draw(ctx, x + 1 + 10 * at, y + 1, 10, 10, 5, 0xFFFFFFFF, FLAT);
+        } else {
+            glass(ctx, x, y, 22, 12, 0, on ? ON : 0x7A353940, LINE);
+            ctx.fill(x + 2 + Math.round(10 * at), y + 2, x + 10 + Math.round(10 * at), y + 10, 0xFFFFFFFF);
+        }
     }
 
-    /** 11x11 pixel magnifier: a ring and a diagonal handle. */
+    record Slide(boolean on, long since) {}
+    private static final Map<String, Slide> SLIDES = new HashMap<>();
+    static final int SLIDE_MS = 180;
+
+    /** Knob position from 0 (off) to 1 (on); a change in mid-slide turns back from where the knob is. */
+    static float slide(Map<String, Slide> slides, String key, boolean on, long now) {
+        Slide slide = slides.get(key);
+        if (slide == null || slide.on() != on) {
+            long left = slide == null ? 0 : Math.max(0, SLIDE_MS - (now - slide.since()));
+            slide = new Slide(on, slide == null ? now - SLIDE_MS : now - left);
+            slides.put(key, slide);
+        }
+        float t = Math.min(1, (now - slide.since()) / (float) SLIDE_MS);
+        t = t * t * (3 - 2 * t);
+        return on ? t : 1 - t;
+    }
+
+    /** 11x11 magnifier: a square lens and a stepped handle. */
     public static void searchIcon(GuiGraphics ctx, int x, int y, int color) {
-        ctx.fill(x + 2, y, x + 6, y + 1, color);
-        ctx.fill(x + 2, y + 7, x + 6, y + 8, color);
-        ctx.fill(x, y + 2, x + 1, y + 6, color);
-        ctx.fill(x + 7, y + 2, x + 8, y + 6, color);
-        ctx.fill(x + 1, y + 1, x + 2, y + 2, color);
-        ctx.fill(x + 6, y + 1, x + 7, y + 2, color);
-        ctx.fill(x + 1, y + 6, x + 2, y + 7, color);
-        ctx.fill(x + 6, y + 6, x + 7, y + 7, color);
-        for (int i = 0; i < 4; i++) ctx.fill(x + 7 + i, y + 7 + i, x + 9 + i, y + 9 + i, color);
+        if (modern()) { icon(ctx, Icon.SEARCH, x, y - 1, color); return; }
+        roundOutline(ctx, x, y, 8, 8, 0, color);
+        ctx.fill(x + 7, y + 7, x + 9, y + 9, color);
+        ctx.fill(x + 9, y + 9, x + 11, y + 11, color);
     }
 
     /** 9x5 chevron with 2px strokes; points down, or up when the list is open. */
     public static void chevron(GuiGraphics ctx, int x, int y, int color, boolean up) {
+        if (modern()) { icon(ctx, up ? Icon.CHEVRON_UP : Icon.CHEVRON_DOWN, x - 1, y - 4, color); return; }
         for (int i = 0; i < 5; i++) {
             int row = up ? y + 4 - i : y + i;
             ctx.fill(x + i, row, x + i + 2, row + 1, color);
@@ -138,25 +250,22 @@ public final class UiTheme {
         }
     }
 
-    /** 11x12 counter-clockwise arrow with 2px strokes, for "reset to default". */
+    /** 11x12 counter-clockwise square loop with 2px strokes, for "reset to default". */
     public static void resetIcon(GuiGraphics ctx, int x, int y, int color) {
-        for (int py = 0; py < 11; py++) {
-            for (int px = 0; px < 11; px++) {
-                double dx = px - 5, dy = py - 5;
-                double d = Math.sqrt(dx * dx + dy * dy);
-                if (d < 3.4 || d > 5.4) continue;
-                if (dx > 0 && dy < 0) continue; // opening at the top right
-                ctx.fill(x + px, y + 1 + py, x + px + 1, y + 2 + py, color);
-            }
-        }
-        // Arrowhead at the top end of the arc, pointing right.
-        ctx.fill(x + 6, y, x + 7, y + 5, color);
-        ctx.fill(x + 7, y + 1, x + 8, y + 4, color);
-        ctx.fill(x + 8, y + 2, x + 9, y + 3, color);
+        if (modern()) { icon(ctx, Icon.ROTATE_CCW, x - 1, y, color); return; }
+        ctx.fill(x, y + 7, x + 2, y + 10, color);
+        ctx.fill(x, y + 10, x + 11, y + 12, color);
+        ctx.fill(x + 9, y + 2, x + 11, y + 10, color);
+        ctx.fill(x + 6, y + 2, x + 9, y + 4, color);
+        // Arrowhead at the top end of the loop, pointing left.
+        ctx.fill(x + 5, y, x + 6, y + 6, color);
+        ctx.fill(x + 4, y + 1, x + 5, y + 5, color);
+        ctx.fill(x + 3, y + 2, x + 4, y + 4, color);
     }
 
     /** 5x11 grip of eight equal dots, two columns of four. */
     public static void gripIcon(GuiGraphics ctx, int x, int y, int color) {
+        if (modern()) { icon(ctx, Icon.GRIP_VERTICAL, x - 4, y, color); return; }
         for (int row = 0; row < 4; row++) {
             ctx.fill(x, y + row * 3, x + 2, y + row * 3 + 2, color);
             ctx.fill(x + 3, y + row * 3, x + 5, y + row * 3 + 2, color);
@@ -165,6 +274,16 @@ public final class UiTheme {
 
     /** 12x12 pixel icons for the sidebar pages. */
     public static void navIcon(GuiGraphics ctx, MultiTiersWindowScreen.Page page, int x, int y, int color) {
+        if (modern()) {
+            icon(ctx, switch (page) {
+                case NAMETAG -> Icon.MONITOR;
+                case PROFILE -> Icon.TROPHY;
+                case PRIORITIES -> Icon.ARROW_UP_DOWN;
+                case COLORS -> Icon.PALETTE;
+                case SEARCH -> Icon.USER_SEARCH;
+            }, x, y, color);
+            return;
+        }
         switch (page) {
             case NAMETAG -> { // monitor
                 roundOutline(ctx, x, y + 1, 12, 8, 0, color);
@@ -196,16 +315,22 @@ public final class UiTheme {
         }
     }
 
+    /** Grey text gets lost on clear glass, so the Modern style lightens it. */
+    private static int ink(int color) {
+        return modern() && (color == TEXT_2 || color == TEXT_3) ? 0xFFE6EAEE : color;
+    }
+
+    /** The glass is nearly clear, so text keeps its shadow in both styles. */
     public static void text(GuiGraphics ctx, Font tr, String s, int x, int y, int color) {
-        ctx.drawString(tr, Component.literal(s), x, y, color);
+        ctx.drawString(tr, Component.literal(s), x, y, ink(color), true);
     }
 
     public static void textRight(GuiGraphics ctx, Font tr, String s, int right, int y, int color) {
-        ctx.drawString(tr, Component.literal(s), right - tr.width(s), y, color);
+        ctx.drawString(tr, Component.literal(s), right - tr.width(s), y, ink(color), true);
     }
 
     public static void textCentered(GuiGraphics ctx, Font tr, String s, int centerX, int y, int color) {
-        ctx.drawString(tr, Component.literal(s), centerX - tr.width(s) / 2, y, color);
+        ctx.drawString(tr, Component.literal(s), centerX - tr.width(s) / 2, y, ink(color), true);
     }
 
     public static boolean inside(double mx, double my, int x, int y, int w, int h) {

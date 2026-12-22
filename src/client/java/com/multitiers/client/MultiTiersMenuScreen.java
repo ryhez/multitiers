@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -27,7 +28,9 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
     private static final int TIER_H = 24;
     private static final int PICKER_H = 108;
     private static final int PICKER_SIZE = 96;
+    private static final int HEX_W = 62;
     private static final int OPTION_H = 18;
+    private static final int LINE_H = 10;
 
     private enum Control { TOGGLE, CHOICE, BUTTON }
     /** Options of a CHOICE row: stored ids and the translation keys shown for them. */
@@ -64,7 +67,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
     // Typed #RRGGBB for the open tier; hidden while no picker is on screen.
     private net.minecraft.client.gui.components.EditBox hexField;
     private boolean syncingHex, hexShown;
-    private int hexX, hexY;
+    private int hexX, hexY; // capsule of the hex field
     private int pickerX, pickerY, pickerW; // square position last frame
 
     /** Opens the window on its first page; used by Mod Menu and /mtiers -config. */
@@ -76,7 +79,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
     MultiTiersMenuScreen(Screen root, Page page) {
         super(root, page);
         pendingSection = page;
-        priorities = new PriorityEditor(net.minecraft.client.Minecraft.getInstance().font);
+        priorities = new PriorityEditor(font);
     }
 
     private static String sectionKey(Page section) {
@@ -153,6 +156,9 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         syncingHex = false;
     }
 
+    /** The hex text stays centred in its capsule, also while it is typed. */
+    private int hexTextX() { return hexX + (HEX_W - font.width(hexField.getValue())) / 2; }
+
     private void closePopups() {
         openChoice = null;
         priorities.closePopup();
@@ -179,6 +185,12 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         MultiTiersConfig c = MultiTiersConfig.get();
         return List.of(
                 new Group(Page.NAMETAG, null, List.of(
+                        choiceRow("option.interface", new String[]{"modern", "minecraft"},
+                                new String[]{"value.modern", "value.minecraft"},
+                                () -> c.modernUi ? "modern" : "minecraft", v -> {
+                                    c.modernUi = "modern".equals(v);
+                                    rebuildWidgets(); // the text fields keep the old style's shadow
+                                }, () -> t("desc.interface")),
                         toggleRow("toggle.tiertagger", () -> c.tierTaggerEnabled, () -> c.tierTaggerEnabled = !c.tierTaggerEnabled),
                         toggleRow("toggle.mode_icon", () -> c.showModeIcon, () -> c.showModeIcon = !c.showModeIcon),
                         toggleRow("toggle.separator", () -> c.dynamicTierSeparator, () -> c.dynamicTierSeparator = !c.dynamicTierSeparator),
@@ -240,7 +252,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         return "option.icon_style".equals(row.key()) ? com.multitiers.client.nametag.ModeIcons.sprite("pvphq", "SWORD", id) : null;
     }
 
-    private void drawChoice(GuiGraphics ctx, Row row, String id, String label, int x, int y, int maxW, int color) {
+    private void drawChoice(GuiGraphics ctx, Row row, String id, String label, int x, int y, int maxW, int color, Font labelFont) {
         Component icon = choiceIcon(row, id);
         if (icon != null) {
             // Scales picked by eye so the three swords look one size (Minimalist fills its cell already)
@@ -253,12 +265,23 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
             com.multitiers.client.compat.Compat.pop(ctx);
             x += 11; maxW -= 11;
         }
-        text(ctx, font, font.plainSubstrByWidth(label, maxW), x, y, color);
+        text(ctx, labelFont, labelFont.plainSubstrByWidth(label, maxW), x, y, color);
+    }
+
+    private List<net.minecraft.util.FormattedCharSequence> descriptionLines(Row row, int contentW) {
+        int textW = Math.max(24, contentW - 36 - controlWidth(row, contentW));
+        return font.split(Component.literal(row.description().get()), textW);
+    }
+
+    /** Two description lines fit in a normal row; longer texts make it taller. */
+    private int rowH(Row row, int contentW) {
+        return ROW_H + Math.max(0, descriptionLines(row, contentW).size() - 2) * LINE_H;
     }
 
     /** Sections, group frames and their rows, at unscrolled offsets from the content top. */
     private List<Placed> layout() {
         List<Placed> placed = new ArrayList<>();
+        int contentW = content().w();
         int[] y = {0};
         Page[] section = {null};
         Consumer<Page> startSection = s -> {
@@ -272,12 +295,16 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
             List<Row> visible = group.rows().stream().filter(this::matches).toList();
             if (visible.isEmpty()) continue;
             startSection.accept(group.section());
-            placed.add(new Placed(Item.GROUP, section[0], group, null, null, y[0], headingH(group) + visible.size() * ROW_H, false));
             int rowY = y[0] + headingH(group);
-            for (int i = 0; i < visible.size(); i++) {
-                placed.add(new Placed(Item.ROW, section[0], group, visible.get(i), null, rowY + i * ROW_H, ROW_H, i == 0));
+            List<Placed> rows = new ArrayList<>();
+            for (Row row : visible) {
+                int h = rowH(row, contentW);
+                rows.add(new Placed(Item.ROW, section[0], group, row, null, rowY, h, rows.isEmpty()));
+                rowY += h;
             }
-            y[0] = rowY + visible.size() * ROW_H + GROUP_GAP;
+            placed.add(new Placed(Item.GROUP, section[0], group, null, null, y[0], rowY - y[0], false));
+            placed.addAll(rows);
+            y[0] = rowY + GROUP_GAP;
         }
         if (prioritiesMatch()) {
             startSection.accept(Page.PRIORITIES);
@@ -319,13 +346,13 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         return Math.max(0, Math.max(bottom - area.h(), lastSection));
     }
 
-    private int controlWidth(Row row) {
+    private int controlWidth(Row row, int contentW) {
         return switch (row.control()) {
             case TOGGLE -> 22;
             case CHOICE -> {
                 int widest = 0;
                 for (String key : row.choice().labelKeys()) widest = Math.max(widest, font.width(t(key)));
-                yield Math.min(Math.max(100, widest + 32 + (choiceIcon(row, row.choice().ids()[0]) != null ? 14 : 0)), content().w() / 2);
+                yield Math.min(Math.max(100, widest + 32 + (choiceIcon(row, row.choice().ids()[0]) != null ? 14 : 0)), contentW / 2);
             }
             case BUTTON -> Math.max(72, font.width(row.value().get()) + 24);
         };
@@ -360,7 +387,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
                     if (!visible) continue;
                     int heading = headingH(p.group());
                     if (p.group().key() != null) text(ctx, font, t(p.group().key()), x + 2, y + 2, TEXT);
-                    glass(ctx, x, y + heading, w, p.h() - heading, RADIUS + 2, RAISED, LINE);
+                    card(ctx, x, y + heading, w, p.h() - heading);
                 }
                 case ROW -> {
                     if (renderRow(ctx, p, x, y, w, mouseX, hoverY)) choiceShown = true;
@@ -377,11 +404,11 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         ctx.disableScissor();
         drawScrollBar(ctx, area, scroll, max);
         if (hexField != null) {
-            boolean show = hexShown && !popup && hexY - 3 >= area.y() && hexY + 13 <= area.bottom();
+            boolean show = hexShown && !popup && hexY >= area.y() && hexY + 16 <= area.bottom();
             hexField.setVisible(show);
             if (!show && hexField.isFocused()) { hexField.setFocused(false); setFocused(null); }
-            hexField.setX(hexX);
-            hexField.setY(hexY);
+            hexField.setX(hexTextX());
+            hexField.setY(hexY + 4);
         }
         if (openChoice != null && !choiceShown) openChoice = null; // its row scrolled away or was filtered out
         if (openChoice != null) renderDropdown(ctx, mouseX, mouseY);
@@ -392,7 +419,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
     private boolean renderRow(GuiGraphics ctx, Placed p, int x, int y, int w, int mouseX, int hoverY) {
         Row row = p.row();
         boolean isOpen = openChoice != null && openChoice.key().equals(row.key());
-        int controlW = controlWidth(row);
+        int controlW = controlWidth(row, w);
         int controlX = x + w - 12 - controlW;
         if (isOpen) {
             dropX = controlX;
@@ -401,20 +428,23 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
             // Below the box, or above it when the window ends first.
             dropY = y + 31 + listH <= content().bottom() ? y + 31 : y + 9 - listH;
         }
-        if (y + ROW_H <= content().y() || y >= content().bottom()) return isOpen;
+        if (y + p.h() <= content().y() || y >= content().bottom()) return isOpen;
         if (!p.first()) ctx.fill(x + 12, y, x + w - 12, y + 1, LINE);
-        boolean rowHover = inside(mouseX, hoverY, x, y, w, ROW_H);
+        boolean rowHover = inside(mouseX, hoverY, x, y, w, p.h());
         boolean controlHover = inside(mouseX, hoverY, controlX, y + 10, controlW, 20);
-        if (rowHover && row.control() != Control.BUTTON) hoverFill(ctx, x + 2, y + 2, w - 4, ROW_H - 4);
+        if (rowHover && row.control() != Control.BUTTON) hoverFill(ctx, x + 2, y + 2, w - 4, p.h() - 4);
         int textW = Math.max(24, controlX - x - 24);
-        text(ctx, font, font.plainSubstrByWidth(row.title(), textW), x + 12, y + 9, TEXT);
-        text(ctx, font, font.plainSubstrByWidth(row.description().get(), textW), x + 12, y + 22, TEXT_2);
+        List<net.minecraft.util.FormattedCharSequence> lines = descriptionLines(row, w);
+        text(ctx, font, font.plainSubstrByWidth(row.title(), textW), x + 12, y + (lines.size() > 1 ? 5 : 9), TEXT);
+        for (int i = 0; i < lines.size(); i++) {
+            ctx.drawString(font, lines.get(i), x + 12, y + (lines.size() > 1 ? 16 : 22) + i * LINE_H, TEXT_2, true);
+        }
         switch (row.control()) {
-            case TOGGLE -> toggle(ctx, controlX, y + 14, row.on().get());
+            case TOGGLE -> toggle(ctx, controlX, y + 14, row.on().get(), row.key());
             case CHOICE -> {
                 boolean lit = rowHover || isOpen;
-                glass(ctx, controlX, y + 10, controlW, 20, RADIUS, lit ? HOVER : RAISED, lit ? LINE_STRONG : LINE);
-                drawChoice(ctx, row, row.choice().ids()[row.choice().selected()], row.value().get(), controlX + 8, y + 16, controlW - 26, TEXT);
+                control(ctx, controlX, y + 10, controlW, 20, lit);
+                drawChoice(ctx, row, row.choice().ids()[row.choice().selected()], row.value().get(), controlX + 8, y + 16, controlW - 26, TEXT, font);
                 chevron(ctx, controlX + controlW - 16, y + 18, lit ? TEXT : TEXT_2, isOpen);
             }
             case BUTTON -> button(ctx, font, controlX, y + 10, controlW, 20, row.value().get(), Kind.DANGER, controlHover);
@@ -425,15 +455,17 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
     private void renderDropdown(GuiGraphics ctx, int mouseX, int mouseY) {
         Choice choice = openChoice.choice();
         int h = choice.ids().length * OPTION_H + 4;
-        glass(ctx, dropX, dropY, dropW, h, RADIUS, 0xF01C1F23, LINE_STRONG);
+        popup(ctx, dropX, dropY, dropW, h);
         int selected = choice.selected();
         for (int i = 0; i < choice.ids().length; i++) {
             int iy = dropY + 2 + i * OPTION_H;
             boolean hover = inside(mouseX, mouseY, dropX + 2, iy, dropW - 4, OPTION_H);
             if (hover) hoverFill(ctx, dropX + 2, iy, dropW - 4, OPTION_H);
             if (i == selected) selectedBar(ctx, dropX + 2, iy, OPTION_H);
+            // An interface style under the cursor shows its own font.
+            Font labelFont = hover && "option.interface".equals(openChoice.key()) ? styleFont("modern".equals(choice.ids()[i])) : font;
             drawChoice(ctx, openChoice, choice.ids()[i], t(choice.labelKeys()[i]), dropX + 10, iy + 5, dropW - 20,
-                    hover || i == selected ? TEXT : TEXT_2);
+                    hover || i == selected ? TEXT : TEXT_2, labelFont);
         }
     }
 
@@ -455,13 +487,12 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
         text(ctx, font, tier, x + 12, textY, 0xFF000000 | color);
         int sx = swatchX(x, w);
         textRight(ctx, font, TierColors.hex(color), sx - 8, textY, TEXT_2);
-        ctx.fill(sx, y + 6, sx + 22, y + TIER_H - 6, color);
-        roundOutline(ctx, sx, y + 6, 22, TIER_H - 12, 0, LINE_STRONG);
+        glass(ctx, sx, y + 6, 22, TIER_H - 12, 6, color, LINE_STRONG);
         if (TierColors.isCustom(tier)) {
             int rx = resetX(x, w);
             boolean resetHover = inside(mouseX, hoverY, rx, y + 2, RESET_W, TIER_H - 4);
             if (resetHover) {
-                glass(ctx, rx, y + 2, RESET_W, TIER_H - 4, RADIUS, HOVER, LINE_STRONG);
+                control(ctx, rx, y + 2, RESET_W, TIER_H - 4, true);
                 com.multitiers.client.compat.Compat.tooltip(ctx, font, net.minecraft.network.chat.Component.literal(t("color.reset")), mouseX, hoverY);
             }
             resetIcon(ctx, rx + 5, y + 6, resetHover ? TEXT : TEXT_2);
@@ -495,10 +526,9 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
 
         int previewX = hueX + 24;
         if (previewX + 40 <= x + w - 12) {
-            ctx.fill(previewX, sqY, previewX + 40, sqY + 40, color);
-            roundOutline(ctx, previewX, sqY, 40, 40, 0, LINE_STRONG);
-            hexX = previewX; hexY = sqY + 46;
-            glass(ctx, hexX - 3, hexY - 3, 62, 16, RADIUS, RAISED, hexField != null && hexField.isFocused() ? LINE_STRONG : LINE);
+            glass(ctx, previewX, sqY, 40, 40, 10, color, LINE_STRONG);
+            hexX = previewX - 3; hexY = sqY + 43;
+            control(ctx, hexX, hexY, HEX_W, 16, hexField != null && hexField.isFocused());
             hexShown = true;
         }
     }
@@ -572,9 +602,10 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
     @Override protected boolean popupOpen() { return openChoice != null || priorities.popupOpen(); }
 
     @Override protected boolean contentClicked(double mx, double my, int button, Rect area) {
-        if (hexField != null && hexField.visible && inside(mx, my, hexX - 3, hexY - 3, 62, 16)) {
+        if (hexField != null && hexField.visible && inside(mx, my, hexX, hexY, HEX_W, 16)) {
             setFocused(hexField);
             hexField.setFocused(true);
+            hexField.moveCursorTo(font.plainSubstrByWidth(hexField.getValue(), Math.max(0, (int) mx - hexTextX() + 2)).length(), false);
             return true;
         }
         if (openChoice != null) {
@@ -597,7 +628,7 @@ public final class MultiTiersMenuScreen extends MultiTiersWindowScreen {
                 case ROW -> {
                     if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return false;
                     Row row = p.row();
-                    int controlW = controlWidth(row);
+                    int controlW = controlWidth(row, area.w());
                     if (row.control() == Control.CHOICE) { openChoice = row; return true; }
                     if (row.control() == Control.BUTTON
                             && !inside(mx, my, area.right() - 12 - controlW, y + 10, controlW, 20)) return false;

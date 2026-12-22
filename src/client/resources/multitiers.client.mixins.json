@@ -6,7 +6,10 @@
     "PlayerNametagMixin",
     "TextDisplayNametagMixin",
     "PlayerListHudMixin",
-    "ChatHudLineVisibleMixin"
+    "ChatHudLineVisibleMixin",
+    "FontAccessor",
+    "GameRendererMixin",
+    "GlassCanvasMixin"
   ],
   "injectors": {
     "defaultRequire": 1
