@@ -37,7 +37,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonArray;
@@ -53,7 +52,6 @@ public class PlayerSearchScreen extends Screen {
     private final Set<String> collapsedTierlists = new HashSet<>();
     private PreviewPlayer previewPlayer;
     private float previewRotation = 45.0F;
-    private volatile String skinLoadStatus = "Loading Minecraft profile skin...";
     // NameMC logo rendered as a custom bitmap-font glyph, following PvPTiers/Tiers.
     private static final Component NAMEMC_ICON_TEXT = Component.literal("\uF00A")
             .withStyle(style -> com.multitiers.client.compat.Compat.withFont(style, "namemc"));
@@ -61,7 +59,6 @@ public class PlayerSearchScreen extends Screen {
     private record CachedSkinProfile(long savedAt, String responseJson) {}
     private static final Map<String, CachedSkinProfile> SKIN_PROFILE_CACHE = new ConcurrentHashMap<>();
     private static volatile boolean skinCacheLoaded = false;
-    private static final AtomicLong SKIN_CACHE_GENERATION = new AtomicLong();
     private static final HttpClient SKIN_HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -231,6 +228,22 @@ public class PlayerSearchScreen extends Screen {
                 .limit(3)
                 .toList();
     }
+
+    private AshfallApi.PlayerData summaryFor;
+    private long summaryAt;
+    private double summaryPoints;
+    private List<BestTierEntry> summaryBestTiers = List.of();
+
+    /** Points and best tiers walk every mode of every tierlist: at most every 250 ms, or when the profile changes. */
+    private void refreshSummary() {
+        long now = System.currentTimeMillis();
+        if (summaryFor == player && now - summaryAt < 250) return;
+        summaryFor = player;
+        summaryAt = now;
+        summaryPoints = totalPoints();
+        summaryBestTiers = getBestModeTiers();
+    }
+
     private final List<DisplayRow> rows = new ArrayList<>();
 
     private static class PreviewPlayer extends RemotePlayer {
@@ -321,32 +334,38 @@ public class PlayerSearchScreen extends Screen {
         String nickname = nameField.getValue().trim();
         if (nickname.isEmpty()) { error = t("error.empty"); return; }
         if (!AshfallApi.isValidNickname(nickname)) { error = t("error.invalid"); return; }
-        loading = true;
-        error = "";
-        int generation = ++searchGeneration;
+        int load = beginLoading();
         PlayerProfileCache.getOrFetchProgressively(nickname, partial ->
-                Minecraft.getInstance().execute(() -> {
-                    if (generation == searchGeneration) showPlayer(partial);
-                })).whenComplete((result, throwable) -> Minecraft.getInstance().execute(() -> {
-            if (generation != searchGeneration) return;
-            loading = false;
-            if (throwable != null) {
-                Throwable cause = throwable.getCause() == null ? throwable : throwable.getCause();
-                if (player == null) {
-                    error = cause.getMessage() == null
-                            ? t("error.reach") : cause.getMessage();
-                } else {
-                    error = t("error.partial");
-                }
-            } else {
-                showPlayer(result);
-            }
-        }));
+                Minecraft.getInstance().execute(() -> showPartial(load, partial)))
+                .whenComplete((result, throwable) -> Minecraft.getInstance().execute(() ->
+                        finishLoading(load, result, throwable)));
     }
 
-    void setProgressiveLoading(boolean value) { this.loading = value; }
+    /** Starts a load and returns its number; results of an older or abandoned load are ignored. */
+    int beginLoading() {
+        loading = true;
+        error = "";
+        return ++searchGeneration;
+    }
 
-    void showPlayer(AshfallApi.PlayerData result) {
+    void showPartial(int load, AshfallApi.PlayerData partial) {
+        if (load == searchGeneration) showPlayer(partial);
+    }
+
+    void finishLoading(int load, AshfallApi.PlayerData result, Throwable throwable) {
+        if (load != searchGeneration) return;
+        loading = false;
+        if (throwable == null) {
+            showPlayer(result);
+        } else if (player != null) {
+            error = t("error.partial");
+        } else {
+            Throwable cause = throwable.getCause() == null ? throwable : throwable.getCause();
+            error = cause.getMessage() == null ? t("error.reach") : cause.getMessage();
+        }
+    }
+
+    private void showPlayer(AshfallApi.PlayerData result) {
         boolean firstDisplay = this.player == null;
         this.player = result;
         rows.clear();
@@ -397,7 +416,6 @@ public class PlayerSearchScreen extends Screen {
             }
             PreviewPlayer created = new PreviewPlayer(minecraft, new GameProfile(initialUuid, nickname));
             previewPlayer = created;
-            skinLoadStatus = "Resolving Minecraft account...";
 
             CompletableFuture.supplyAsync(() -> resolveMinecraftProfile(nickname, ashfallUuid))
                     .thenCompose(profile -> com.multitiers.client.compat.Compat.loadSkin(minecraft, profile)
@@ -405,19 +423,14 @@ public class PlayerSearchScreen extends Screen {
                     .whenComplete((resolved, failure) -> minecraft.execute(() -> {
                         if (failure != null) {
                             Throwable cause = failure.getCause() == null ? failure : failure.getCause();
-                            skinLoadStatus = cause.getMessage() == null ? "Could not load Minecraft skin" : cause.getMessage();
+                            LogOnce.warn("Loading a Minecraft skin", cause);
                             return;
                         }
                         Optional<PlayerSkin> skin = resolved.getValue();
-                        if (skin.isPresent()) {
-                            created.setProfileSkin(skin.get());
-                            skinLoadStatus = "Skin loaded: " + nickname;
-                        } else {
-                            skinLoadStatus = "No skin found for this Minecraft account";
-                        }
+                        skin.ifPresent(created::setProfileSkin);
                     }));
         } catch (Exception exception) {
-            skinLoadStatus = "Skin preview unavailable";
+            LogOnce.warn("Creating the skin preview", exception);
         }
     }
 
@@ -432,7 +445,6 @@ public class PlayerSearchScreen extends Screen {
     }
 
     private static GameProfile resolveMinecraftProfile(String nickname, String ashfallUuid) {
-        long cacheGeneration = SKIN_CACHE_GENERATION.get();
         try {
             String cacheKey = nickname.toLowerCase(Locale.ROOT);
             CachedSkinProfile cached = getCachedSkinProfile(cacheKey);
@@ -620,8 +632,11 @@ public class PlayerSearchScreen extends Screen {
         return FabricLoader.getInstance().getConfigDir().resolve("multitiers").resolve("skin-cache.json");
     }
 
+    private static final java.util.regex.Pattern NOT_LETTERS = java.util.regex.Pattern.compile("[^a-z]");
+
     private static int tierlistOrder(String name) {
-        String key = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
+        // Runs many times per frame while a profile is open: the pattern is compiled once.
+        String key = NOT_LETTERS.matcher(name.toLowerCase(Locale.ROOT)).replaceAll("");
         return switch (key) {
             case "mctier", "mctiers" -> 0;
             case "pvptier", "pvptiers" -> 1;
@@ -753,7 +768,10 @@ public class PlayerSearchScreen extends Screen {
     }
 
     private int gridContentHeight(int tableLeft, int tableRight) {
-        List<GridEntry> entries = buildGridLayout(tableLeft, tableRight);
+        return gridContentHeight(buildGridLayout(tableLeft, tableRight));
+    }
+
+    private static int gridContentHeight(List<GridEntry> entries) {
         int bottom = 0;
         for (GridEntry entry : entries) bottom = Math.max(bottom, entry.y() + entry.height());
         return bottom;
@@ -801,17 +819,10 @@ public class PlayerSearchScreen extends Screen {
         }
         com.multitiers.client.compat.Compat.translate(context, centerX, centerY);
         com.multitiers.client.compat.Compat.scale(context, 1.22F);
-        if (sprite != null) {
-            // Only Minimalist icons get Minecraft's text shadow here: tierlist icons stay flat (a shadow
-            // darkens their edges) and Classic icons already have their own 3D side.
-            boolean shadow = ModeIcons.STYLE_CLASSIC.equals(com.multitiers.client.MultiTiersConfig.get().modeIconStyle);
-            context.drawString(font, sprite, -font.width(sprite) / 2, -7, 0xFFFFFFFF, shadow);
-        } else {
-            ModeStyle style = MODE_STYLES.getOrDefault(normalizeMode(mode).toUpperCase(Locale.ROOT),
-                    new ModeStyle(0xFFB8C2D1, "✦"));
-            context.drawString(font, Component.literal(style.glyph()),
-                    -font.width(style.glyph()) / 2, -7, style.color());
-        }
+        ModeStyle style = MODE_STYLES.getOrDefault(normalizeMode(mode).toUpperCase(Locale.ROOT),
+                new ModeStyle(0xFFB8C2D1, "✦"));
+        context.drawString(font, Component.literal(style.glyph()),
+                -font.width(style.glyph()) / 2, -7, style.color());
         com.multitiers.client.compat.Compat.pop(context);
     }
 
@@ -918,11 +929,12 @@ public class PlayerSearchScreen extends Screen {
             context.disableScissor();
             *///?}
             int infoY = panelBottom - 68;
+            refreshSummary();
             textCentered(context, font, t("region", player.region()), previewCenterX, infoY, TEXT_2);
             textCentered(context, font, t("country", player.country()), previewCenterX, infoY + 12, TEXT_2);
-            textCentered(context, font, pointsLabel(totalPoints()), previewCenterX, infoY + 26, GOLD);
+            textCentered(context, font, pointsLabel(summaryPoints), previewCenterX, infoY + 26, GOLD);
 
-            List<BestTierEntry> bestTiers = getBestModeTiers();
+            List<BestTierEntry> bestTiers = summaryBestTiers;
             if (!bestTiers.isEmpty()) {
                 int slotWidth = 48;
                 int totalWidth = bestTiers.size() * slotWidth;
@@ -953,7 +965,7 @@ public class PlayerSearchScreen extends Screen {
                 !error.isEmpty() ? DANGER : loading ? ACCENT : TEXT_3);
 
         List<GridEntry> entries = buildGridLayout(tableLeft, tableRight);
-        int contentHeight = gridContentHeight(tableLeft, tableRight);
+        int contentHeight = gridContentHeight(entries);
         int maxScroll = Math.max(0, contentHeight - (viewportBottom - viewportTop));
         scroll = Math.max(0, Math.min(scroll, maxScroll));
 

@@ -200,12 +200,18 @@ public abstract class MultiTiersWindowScreen extends Screen {
             labelY = placed.get(index - 1).rect().bottom() + 12;
         }
 
-        // Footer of the sidebar: who is signed in and the mod version.
-        ctx.fill(r.x() + 1, r.bottom() - 40, r.x() + sw, r.bottom() - 39, LINE);
-        if (!iconOnlySidebar()) {
-            String name = minecraft != null ? minecraft.getUser().getName() : "";
-            text(ctx, font, font.plainSubstrByWidth(name, sw - 24), r.x() + 12, r.bottom() - 31, TEXT);
-            text(ctx, font, font.plainSubstrByWidth("MultiTiers 1.0", sw - 24), r.x() + 12, r.bottom() - 19, TEXT_3);
+        // Footer of the sidebar: who is signed in and the mod version. On a short window it shrinks
+        // from 40 to 34 pixels to stay below the last page button, and is left out when that is not enough.
+        int footerY = Math.max(r.bottom() - 40, placed.get(placed.size() - 1).rect().bottom());
+        int footerH = r.bottom() - footerY;
+        if (footerH >= 34) {
+            ctx.fill(r.x() + 1, footerY, r.x() + sw, footerY + 1, LINE);
+            if (!iconOnlySidebar()) {
+                String name = minecraft != null ? minecraft.getUser().getName() : "";
+                int nameY = footerY + (footerH - 22) / 2;
+                text(ctx, font, font.plainSubstrByWidth(name, sw - 24), r.x() + 12, nameY, TEXT);
+                text(ctx, font, font.plainSubstrByWidth("MultiTiers 1.0", sw - 24), r.x() + 12, nameY + 12, TEXT_3);
+            }
         }
 
         // Header.

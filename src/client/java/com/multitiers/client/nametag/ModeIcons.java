@@ -58,9 +58,12 @@ public final class ModeIcons {
         return Component.literal(glyph).setStyle(STYLE_VANILLA.equals(style) ? CLASSIC_STYLE : SPRITE_STYLE);
     }
 
+    private static final java.util.regex.Pattern NOT_LETTERS = java.util.regex.Pattern.compile("[^a-z]");
+
     /** "MCTiers", "mctier" and "MC Tiers" all map to the generated key "mctiers". */
     static String canonicalTierlist(String tierlist) {
-        String key = tierlist.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
+        String key = tierlist.toLowerCase(Locale.ROOT);
+        key = NOT_LETTERS.matcher(key).replaceAll("");
         return key.endsWith("tier") ? key + "s" : key;
     }
 

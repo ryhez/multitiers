@@ -1,6 +1,7 @@
 package com.multitiers.client.nametag;
 
 import com.multitiers.client.AshfallApi;
+import com.multitiers.client.LogOnce;
 import com.multitiers.client.MultiTiersConfig;
 import com.multitiers.client.PlayerProfileCache;
 import java.util.Locale;
@@ -54,8 +55,9 @@ public final class TierNametagDecorator {
             if (data == null) return original;
             return MEMO.get(new MemoKey(surface, nickname, original), original, data,
                     () -> build(original, data, surface, config));
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
             // A bad or incomplete remote profile must never break name rendering.
+            LogOnce.warn("Adding tiers to a player name", error);
             return original;
         }
     }
@@ -94,14 +96,15 @@ public final class TierNametagDecorator {
                 result.append(renderTier(right, config, true, icons));
             }
             return result;
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
             // A bad or incomplete remote profile must never break name rendering.
+            LogOnce.warn("Adding tiers to a player name", error);
             return original;
         }
     }
 
     /** peak: the tier shown is the peak tier, higher than the current one. */
-    private record TierDisplay(String tierlist, String mode, String tier, int color, boolean peak) {}
+    record TierDisplay(String tierlist, String mode, String tier, int color, boolean peak) {}
 
     /**
      * Resolves one side of the nametag according to the selected display policy.
@@ -110,7 +113,7 @@ public final class TierNametagDecorator {
      * Adaptive highest: the configured mode of the first tierlist in priority; when the player
      * has no tier in it there, the highest tier of that tierlist instead.
      */
-    private static TierDisplay findByPriority(AshfallApi.PlayerData player, java.util.List<String> priority,
+    static TierDisplay findByPriority(AshfallApi.PlayerData player, java.util.List<String> priority,
                                                Map<String, String> selectedModes, Map<String, Boolean> enabledTierlists, MultiTiersConfig config,
                                                java.util.function.Predicate<TierDisplay> allowed) {
         if (player == null || player.tierlists() == null || player.tierlists().isEmpty()) return null;

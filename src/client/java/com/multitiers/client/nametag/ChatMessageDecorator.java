@@ -2,7 +2,10 @@ package com.multitiers.client.nametag;
 
 import com.multitiers.client.MultiTiersConfig;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -56,20 +59,10 @@ public final class ChatMessageDecorator {
         Minecraft client = Minecraft.getInstance();
         if (client.getConnection() == null) return original;
         String plain = original.getString();
-        String senderName = null;
-        int start = Integer.MAX_VALUE;
-        for (PlayerInfo entry : client.getConnection().getOnlinePlayers()) {
-            if (entry == null || entry.getProfile() == null) continue;
-            String candidate = com.multitiers.client.compat.Compat.profileName(entry.getProfile());
-            if (candidate == null || candidate.isBlank()) continue;
-            int at = indexOfIgnoreCase(plain, candidate);
-            if (at >= 0 && at < start && isNameBoundary(plain, at - 1)
-                    && isNameBoundary(plain, at + candidate.length())) {
-                start = at;
-                senderName = candidate;
-            }
-        }
-        if (senderName == null || start == Integer.MAX_VALUE) return original;
+        Found sender = findFirst(plain, onlineNames(client));
+        if (sender == null) return original;
+        String senderName = sender.name();
+        int start = sender.start();
         int end = start + senderName.length();
 
         List<StyledChar> chars = new ArrayList<>(plain.length());
@@ -88,10 +81,69 @@ public final class ChatMessageDecorator {
         return rebuilt;
     }
 
-    /** Runs once per TAB entry for each chat line: compares in place instead of lowercasing copies. */
-    private static int indexOfIgnoreCase(String text, String needle) {
+    /**
+     * TAB names: {@code words} (lowercase to real name) are looked up word by word, so a chat line costs
+     * the same with 5 or 500 players online. {@code others} have characters a word cannot contain
+     * (".Steve" from Bedrock) and are searched for one by one.
+     */
+    record Names(Map<String, String> words, List<String> others) {
+        static Names of(Iterable<String> names) {
+            Names result = new Names(new HashMap<>(), new ArrayList<>());
+            for (String name : names) {
+                if (name == null || name.isBlank()) continue;
+                boolean word = true;
+                for (int i = 0; i < name.length() && word; i++) word = !isNameBoundary(name, i);
+                if (word) result.words.putIfAbsent(name.toLowerCase(Locale.ROOT), name);
+                else result.others.add(name);
+            }
+            return result;
+        }
+    }
+
+    record Found(int start, String name) {}
+
+    private static Names names = Names.of(List.of());
+    private static long namesAt;
+
+    /** Collected once per 250 ms for all visible lines, not once per line. */
+    private static Names onlineNames(Minecraft client) {
+        long now = System.currentTimeMillis();
+        if (now - namesAt >= 250) {
+            List<String> online = new ArrayList<>();
+            for (PlayerInfo entry : client.getConnection().getOnlinePlayers()) {
+                if (entry != null && entry.getProfile() != null)
+                    online.add(com.multitiers.client.compat.Compat.profileName(entry.getProfile()));
+            }
+            names = Names.of(online);
+            namesAt = now;
+        }
+        return names;
+    }
+
+    /** The name that appears first in the text as a whole word, or null. */
+    static Found findFirst(String text, Names names) {
+        Found first = null;
+        for (int i = 0; i < text.length() && first == null; i++) {
+            if (isNameBoundary(text, i)) continue;
+            int start = i;
+            while (!isNameBoundary(text, i)) i++;
+            String name = names.words().get(text.substring(start, i).toLowerCase(Locale.ROOT));
+            if (name != null) first = new Found(start, name);
+        }
+        for (String name : names.others()) {
+            int at = indexOfName(text, name);
+            if (at >= 0 && (first == null || at < first.start())) first = new Found(at, name);
+        }
+        return first;
+    }
+
+    /** The first whole-word occurrence, or -1; a name inside a longer word is skipped. */
+    static int indexOfName(String text, String needle) {
         int last = text.length() - needle.length();
-        for (int i = 0; i <= last; i++) if (text.regionMatches(true, i, needle, 0, needle.length())) return i;
+        for (int i = 0; i <= last; i++) {
+            if (text.regionMatches(true, i, needle, 0, needle.length())
+                    && isNameBoundary(text, i - 1) && isNameBoundary(text, i + needle.length())) return i;
+        }
         return -1;
     }
 

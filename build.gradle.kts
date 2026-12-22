@@ -37,6 +37,9 @@ dependencies {
     modLocalRuntime("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
     modCompileOnly("com.terraformersmc:modmenu:${sc.properties["deps.modmenu"]}") { isTransitive = false }
     compileOnly("org.polyfrost.oneconfig:mod-toggles:1.0.0")
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {
@@ -50,6 +53,8 @@ java {
 }
 
 tasks {
+    test { useJUnitPlatform() }
+
     // main holds fabric.mod.json, client holds the mixin config: expand both.
     withType<ProcessResources>().configureEach {
         val props = mapOf(

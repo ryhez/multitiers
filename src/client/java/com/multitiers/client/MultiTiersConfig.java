@@ -17,7 +17,6 @@ import java.util.concurrent.Executors;
 /** Persistent client-side settings for MultiTiers. */
 public final class MultiTiersConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("multitiers.json");
     private static volatile MultiTiersConfig INSTANCE;
     private static final ExecutorService SAVE_EXECUTOR = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "MultiTiers-config-save");
@@ -102,10 +101,15 @@ public final class MultiTiersConfig {
         if (!"tier".equals(nametagDisplay) && !"off".equals(nametagDisplay)) nametagDisplay = "icon";
         if (!"tier".equals(tabDisplay) && !"off".equals(tabDisplay)) tabDisplay = "icon";
         if (!"tier".equals(chatDisplay) && !"off".equals(chatDisplay)) chatDisplay = "icon";
+        if (!"selected".equals(displayedTier) && !"absolute_highest".equals(displayedTier)) displayedTier = "adaptive_highest";
+        if (!"modern".equals(retiredVisual)) retiredVisual = "classic";
         if (!"classic".equals(modeIconStyle) && !"vanilla".equals(modeIconStyle)) modeIconStyle = "tierlist";
         // Migrate the previous single-tierlist settings without discarding the user's choice.
+        // Once only: normalize() runs on every save, and AUTO is stored as a missing entry.
         if (leftMode != null && !leftMode.isBlank()) leftModes.putIfAbsent(leftTierlist, leftMode);
         if (rightMode != null && !rightMode.isBlank()) rightModes.putIfAbsent(rightTierlist, rightMode);
+        leftMode = "";
+        rightMode = "";
     }
 
     private static <V> void renameKey(Map<String, V> map, String from, String to) {
@@ -126,6 +130,11 @@ public final class MultiTiersConfig {
 
     private MultiTiersConfig() {}
 
+    /** Not a constant, so unit tests can use this class without a running Fabric Loader. */
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("multitiers.json");
+    }
+
     public static MultiTiersConfig get() {
         MultiTiersConfig current = INSTANCE;
         if (current == null) {
@@ -142,16 +151,16 @@ public final class MultiTiersConfig {
 
     public static synchronized void load() {
         try {
-            if (Files.exists(FILE)) {
-                MultiTiersConfig loaded = GSON.fromJson(Files.readString(FILE), MultiTiersConfig.class);
+            if (Files.exists(file())) {
+                MultiTiersConfig loaded = GSON.fromJson(Files.readString(file()), MultiTiersConfig.class);
                 INSTANCE = loaded == null ? new MultiTiersConfig() : loaded;
             } else INSTANCE = new MultiTiersConfig();
             INSTANCE.normalize();
         } catch (Exception exception) {
             // Keep the unreadable file for the user instead of overwriting it with defaults on the next save.
-            System.err.println("[MultiTiers] Could not read config, using defaults: " + exception.getMessage());
+            com.multitiers.MultiTiers.LOGGER.error("Could not read the config, using defaults", exception);
             try {
-                Files.move(FILE, FILE.resolveSibling("multitiers.json.broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Files.move(file(), file().resolveSibling("multitiers.json.broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException ignored) {
             }
             INSTANCE = new MultiTiersConfig();
@@ -166,17 +175,17 @@ public final class MultiTiersConfig {
         String snapshot = GSON.toJson(this);
         SAVE_EXECUTOR.execute(() -> {
             try {
-                Files.createDirectories(FILE.getParent());
+                Files.createDirectories(file().getParent());
                 // Write a temp file and swap it in, so a crash mid-write cannot leave a cut-off config.
-                Path temp = FILE.resolveSibling("multitiers.json.tmp");
+                Path temp = file().resolveSibling("multitiers.json.tmp");
                 Files.writeString(temp, snapshot);
                 try {
-                    Files.move(temp, FILE, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                    Files.move(temp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
                 } catch (java.nio.file.AtomicMoveNotSupportedException e) {
-                    Files.move(temp, FILE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    Files.move(temp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }
             } catch (IOException exception) {
-                System.err.println("[MultiTiers] Could not save config: " + exception.getMessage());
+                com.multitiers.MultiTiers.LOGGER.error("Could not save the config", exception);
             }
         });
     }

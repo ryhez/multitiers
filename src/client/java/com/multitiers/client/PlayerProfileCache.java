@@ -31,22 +31,27 @@ public final class PlayerProfileCache {
         return globalGeneration == CACHE_GENERATION.get() && playerGeneration == playerCacheGeneration(key);
     }
 
-    /** Atomically verifies the clear-generation and persists a profile. */
-    private static synchronized void saveIfCurrent(String key, AshfallApi.PlayerData data,
+    /**
+     * Atomically verifies the clear-generation and persists a profile. When some tierlists could not
+     * be loaded, the profile keeps its old save time, so it stays stale and the retry limit applies.
+     */
+    private static synchronized void saveIfCurrent(String key, AshfallApi.PlayerData data, boolean complete,
                                                    long globalGeneration, long playerGeneration) {
-        if (!cacheGenerationMatches(key, globalGeneration, playerGeneration) || data == null) return;
-        CachedProfile saved = new CachedProfile(data, System.currentTimeMillis());
+        if (!cacheGenerationMatches(key, globalGeneration, playerGeneration)) return;
+        CachedProfile previous = CACHE.get(key);
+        long savedAt = complete ? System.currentTimeMillis() : previous == null ? 0 : previous.savedAt();
+        CachedProfile saved = new CachedProfile(data, savedAt);
         CACHE.put(key, saved);
-        FAILURES.remove(key);
+        if (complete) FAILURES.remove(key);
+        else FAILURES.merge(key, 1, Integer::sum);
         writeDiskCache(key, saved);
     }
     private static final Map<String, CompletableFuture<AshfallApi.PlayerData>> IN_FLIGHT = new ConcurrentHashMap<>();
-    private static final Map<String, CompletableFuture<AshfallApi.PlayerData>> SEARCH_IN_FLIGHT = new ConcurrentHashMap<>();
     private static final Map<String, Long> LAST_REFRESH_ATTEMPT = new ConcurrentHashMap<>();
     private static final java.util.Set<String> DISK_CHECKED = ConcurrentHashMap.newKeySet();
     private static final java.util.Set<String> DISK_PENDING = ConcurrentHashMap.newKeySet();
     private static final long RETRY_COOLDOWN_MILLIS = 30 * 1000L;
-    /** Failed background lookups per player; at MAX_FAILURES background retries stop until a manual search. */
+    /** Failed background lookups per player; at MAX_FAILURES background retries stop until a manual search or the next join. */
     private static final Map<String, Integer> FAILURES = new ConcurrentHashMap<>();
     private static final int MAX_FAILURES = 3;
 
@@ -134,6 +139,7 @@ public final class PlayerProfileCache {
     public static void onJoin() {
         refreshSavedBefore = System.currentTimeMillis();
         LAST_REFRESH_ATTEMPT.clear();
+        FAILURES.clear();
         DISK_CHECKED.clear();
     }
 
@@ -184,10 +190,15 @@ public final class PlayerProfileCache {
         if (cached == null && DISK_CHECKED.add(key)) {
             DISK_PENDING.add(key);
             try {
+                long cacheGeneration = CACHE_GENERATION.get();
+                long playerGeneration = playerCacheGeneration(key);
                 DISK_EXECUTOR.execute(() -> {
                     try {
                         CachedProfile saved = readDiskCache(key);
-                        if (saved != null) CACHE.putIfAbsent(key, saved);
+                        // A cache cleared while the file was being read must not come back.
+                        if (saved != null) synchronized (PlayerProfileCache.class) {
+                            if (cacheGenerationMatches(key, cacheGeneration, playerGeneration)) CACHE.putIfAbsent(key, saved);
+                        }
                         CachedProfile now = CACHE.get(key);
                         if (now == null || isStale(now)) scheduleRefresh(key, cleanName, true);
                     } finally {
@@ -208,59 +219,9 @@ public final class PlayerProfileCache {
         }
     }
 
-    public static CompletableFuture<AshfallApi.PlayerData> getOrFetch(String nickname) {
-        if (!AshfallApi.isValidNickname(nickname == null ? null : nickname.trim())) {
-            return CompletableFuture.failedFuture(new IllegalArgumentException("Player does not exist: invalid username."));
-        }
-        String cleanName = nickname.trim();
-        String key = cleanName.toLowerCase(Locale.ROOT);
-        resetFailures(key);
-        CachedProfile cached = CACHE.get(key);
-        if (cached == null) {
-            cached = readDiskCache(key);
-            if (cached != null) CACHE.put(key, cached);
-        }
-        if (cached != null) {
-            // Show a saved profile immediately; refresh stale data in the background.
-            if (isStale(cached)) scheduleRefresh(key, cleanName, true);
-            return CompletableFuture.completedFuture(cached.data());
-        }
-
-        // Coalesce duplicate manual searches, but never let a manual search wait behind
-        // the background prefetch queue. The dedicated executor also avoids starvation
-        // when many background tasks are waiting for network responses.
-        CompletableFuture<AshfallApi.PlayerData> existing = SEARCH_IN_FLIGHT.get(key);
-        if (existing != null) return existing;
-
-        CompletableFuture<AshfallApi.PlayerData> result = new CompletableFuture<>();
-        long cacheGeneration = CACHE_GENERATION.get();
-        long playerGeneration = playerCacheGeneration(key);
-        existing = SEARCH_IN_FLIGHT.putIfAbsent(key, result);
-        if (existing != null) return existing;
-
-        result.orTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
-                .whenComplete((data, failure) -> SEARCH_IN_FLIGHT.remove(key, result));
-        try {
-            SEARCH_EXECUTOR.execute(() -> {
-                try {
-                    AshfallApi.PlayerData data = AshfallApi.fetchPlayer(cleanName);
-                    saveIfCurrent(key, data, cacheGeneration, playerGeneration);
-                    result.complete(data);
-                } catch (Exception exception) {
-                    result.completeExceptionally(exception);
-                }
-            });
-        } catch (java.util.concurrent.RejectedExecutionException exception) {
-            result.completeExceptionally(exception);
-        }
-        return result;
-    }
-
-
     /**
-     * Loads each Ashfall tierlist independently and publishes every successful result
-     * immediately. A full-profile request runs alongside these requests only to provide
-     * profile metadata and a fallback for tierlists whose dedicated endpoint is unavailable.
+     * Shows the saved profile at once, then the fresh one. One request returns every tierlist; only
+     * those Ashfall could not load in it are asked for separately, each published as it arrives.
      */
     public static CompletableFuture<AshfallApi.PlayerData> getOrFetchProgressively(
             String nickname, java.util.function.Consumer<AshfallApi.PlayerData> onPartial) {
@@ -275,74 +236,67 @@ public final class PlayerProfileCache {
             cached = readDiskCache(key);
             if (cached != null) CACHE.put(key, cached);
         }
+        if (cached != null && !cached.data().tierlists().isEmpty()) onPartial.accept(cached.data());
+        CompletableFuture<AshfallApi.PlayerData> completion = new CompletableFuture<>();
         if (cached != null && !isStale(cached)) {
-            onPartial.accept(cached.data());
-            return CompletableFuture.completedFuture(cached.data());
+            finishSearch(completion, cached.data());
+            return completion;
         }
 
-        final AshfallApi.PlayerData[] current = { cached == null ? new AshfallApi.PlayerData(
-                cleanName, "Unknown", "Hidden", "Hidden", "-", new ConcurrentHashMap<>()) : cached.data() };
-        final Object lock = new Object();
-        final long cacheGeneration = CACHE_GENERATION.get();
-        final long playerGeneration = playerCacheGeneration(key);
-        CompletableFuture<AshfallApi.PlayerData> completion = new CompletableFuture<>();
+        AshfallApi.PlayerData old = cached == null ? null : cached.data();
+        long cacheGeneration = CACHE_GENERATION.get();
+        long playerGeneration = playerCacheGeneration(key);
+        SEARCH_EXECUTOR.execute(() -> {
+            AshfallApi.FetchedPlayer fetched;
+            Exception fullFailure = null;
+            try {
+                fetched = AshfallApi.fetchPlayer(cleanName);
+            } catch (AshfallApi.RateLimitedException exception) {
+                completion.completeExceptionally(exception);
+                return;
+            } catch (Exception exception) {
+                // The tierlist endpoints can still complete the profile without its metadata.
+                fullFailure = exception;
+                fetched = new AshfallApi.FetchedPlayer(AshfallApi.emptyPlayer(cleanName),
+                        java.util.Set.copyOf(AshfallApi.TIERLISTS));
+            }
+            Exception failure = fullFailure;
+            AshfallApi.PlayerData[] current = { AshfallApi.mergeProfiles(old, fetched) };
+            java.util.Set<String> missing = ConcurrentHashMap.newKeySet();
+            missing.addAll(fetched.unavailable());
+            if (!current[0].tierlists().isEmpty()) onPartial.accept(current[0]);
 
-        if (cached != null) onPartial.accept(cached.data());
-
-        String[][] sources = {
-                {"cistiers", "CISTiers"}, {"atiers", "ATiers"}, {"mytiers", "MyTiers"},
-                {"pvphq", "PvPHQ"}, {"pvptiers", "PvPTiers"}, {"mcpvp", "MCPvP"},
-                {"subtiers", "Subtiers"}, {"novatiers", "NovaTiers"}, {"mctiers", "MCTiers"}
-        };
-
-        java.util.List<CompletableFuture<Void>> tasks = new java.util.ArrayList<>();
-        for (String[] source : sources) {
-            CompletableFuture<Void> task = CompletableFuture.runAsync(() -> {
+            CompletableFuture<?>[] tasks = fetched.unavailable().stream().map(name -> CompletableFuture.runAsync(() -> {
                 try {
-                    AshfallApi.TierlistResult result = AshfallApi.fetchTierlist(cleanName, source[0], source[1]);
-                    if (result == null) return;
-                    synchronized (lock) {
-                        Map<String, AshfallApi.TierlistData> one = new java.util.LinkedHashMap<>();
-                        one.put(result.name(), result.data());
-                        AshfallApi.PlayerData update = new AshfallApi.PlayerData(
-                                cleanName, "Unknown", "Hidden", "Hidden", "-", one);
-                        current[0] = AshfallApi.mergeProfiles(current[0], update);
-                        saveIfCurrent(key, current[0], cacheGeneration, playerGeneration);
-                        onPartial.accept(current[0]);
+                    AshfallApi.TierlistData result = AshfallApi.fetchTierlist(cleanName, name);
+                    synchronized (current) {
+                        missing.remove(name);
+                        current[0] = AshfallApi.withTierlist(current[0], name, result);
+                        if (result != null) onPartial.accept(current[0]);
                     }
                 } catch (Exception ignored) {
-                    // One unavailable tierlist must not discard successful results from others.
+                    // Stays in "missing": the old tiers are kept and the profile is not marked fresh.
                 }
-            }, SEARCH_EXECUTOR);
-            tasks.add(task);
-        }
+            }, SEARCH_EXECUTOR)).toArray(CompletableFuture[]::new);
 
-        CompletableFuture<Void> metadata = CompletableFuture.runAsync(() -> {
-            try {
-                AshfallApi.PlayerData full = AshfallApi.fetchPlayer(cleanName);
-                synchronized (lock) {
-                    current[0] = AshfallApi.mergeProfiles(current[0], full);
-                    saveIfCurrent(key, current[0], cacheGeneration, playerGeneration);
-                    onPartial.accept(current[0]);
+            CompletableFuture.allOf(tasks).whenComplete((unused, ignored) -> {
+                synchronized (current) {
+                    if (failure != null && missing.size() == AshfallApi.TIERLISTS.size()) {
+                        completion.completeExceptionally(failure); // nothing was loaded, so nothing is saved
+                        return;
+                    }
+                    saveIfCurrent(key, current[0], missing.isEmpty(), cacheGeneration, playerGeneration);
+                    finishSearch(completion, current[0]);
                 }
-            } catch (Exception ignored) {
-                // Dedicated tierlist endpoints can still complete the profile without metadata.
-            }
-        }, SEARCH_EXECUTOR);
-        tasks.add(metadata);
-
-        CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {
-            synchronized (lock) {
-                if (current[0].tierlists().isEmpty()) {
-                    completion.completeExceptionally(new IllegalStateException(
-                            "Ashfall did not return any tierlists for this player."));
-                } else {
-                    saveIfCurrent(key, current[0], cacheGeneration, playerGeneration);
-                    completion.complete(current[0]);
-                }
-            }
+            });
         });
         return completion.orTimeout(35, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private static void finishSearch(CompletableFuture<AshfallApi.PlayerData> completion, AshfallApi.PlayerData data) {
+        if (!data.tierlists().isEmpty()) completion.complete(data);
+        else completion.completeExceptionally(new IllegalStateException(
+                "Ashfall did not return any tierlists for this player."));
     }
 
     /** Found but on no tierlist yet: checked less often than players with tiers. */
@@ -358,7 +312,7 @@ public final class PlayerProfileCache {
     /** Starts a background lookup unless one runs, the player is waiting out a retry, or gave up. */
     private static void scheduleRefresh(String key, String nickname, boolean respectRetryCooldown) {
         // Called every second for every shown player: the skip paths allocate nothing.
-        if (IN_FLIGHT.containsKey(key)) return;
+        if (IN_FLIGHT.containsKey(key) || AshfallApi.isBackgroundPaused()) return;
         long now = System.currentTimeMillis();
         if (respectRetryCooldown && FAILURES.getOrDefault(key, 0) >= MAX_FAILURES) return;
         Long lastAttempt = LAST_REFRESH_ATTEMPT.get(key);
@@ -371,14 +325,24 @@ public final class PlayerProfileCache {
             try {
                 PREFETCH_EXECUTOR.execute(() -> {
                     try {
-                        AshfallApi.PlayerData data = AshfallApi.fetchPlayer(nickname);
-                        saveIfCurrent(key, data, cacheGeneration, playerGeneration);
+                        // Queued before the shared pause began: dropped here and scheduled again after it.
+                        if (AshfallApi.isBackgroundPaused()) {
+                            LAST_REFRESH_ATTEMPT.remove(key);
+                            refresh.cancel(false);
+                            return;
+                        }
+                        AshfallApi.FetchedPlayer fetched = AshfallApi.fetchPlayer(nickname);
+                        CachedProfile old = CACHE.get(key);
+                        AshfallApi.PlayerData data = AshfallApi.mergeProfiles(old == null ? null : old.data(), fetched);
+                        saveIfCurrent(key, data, fetched.unavailable().isEmpty(), cacheGeneration, playerGeneration);
                         refresh.complete(data);
+                    } catch (AshfallApi.RateLimitedException exception) {
+                        // Not an attempt: the player is looked up again once the shared pause ends.
+                        LAST_REFRESH_ATTEMPT.remove(key);
+                        refresh.completeExceptionally(exception);
                     } catch (Exception exception) {
                         // Do not erase the last known-good profile on temporary API/network failures.
-                        // A rate limit is not an attempt: the player is retried in 30 s without counting it.
-                        String message = String.valueOf(exception.getMessage());
-                        if (!message.contains("HTTP 429")) FAILURES.merge(key, 1, Integer::sum);
+                        FAILURES.merge(key, 1, Integer::sum);
                         refresh.completeExceptionally(exception);
                     } finally {
                         IN_FLIGHT.remove(key, refresh);
@@ -398,7 +362,7 @@ public final class PlayerProfileCache {
             if (!Files.isRegularFile(file)) return null;
             CachedProfile cached = GSON.fromJson(Files.readString(file), CachedProfile.class);
             if (cached == null || cached.data() == null) return null;
-            return cached;
+            return new CachedProfile(AshfallApi.sanitize(cached.data(), key), cached.savedAt());
         } catch (Exception ignored) {
             return null;
         }
@@ -428,7 +392,6 @@ public final class PlayerProfileCache {
         PLAYER_CACHE_GENERATIONS.computeIfAbsent(key, ignored -> new AtomicLong()).incrementAndGet();
         CACHE.remove(key);
         IN_FLIGHT.remove(key);
-        SEARCH_IN_FLIGHT.remove(key);
         resetFailures(key);
         try {
             Files.deleteIfExists(cacheFile(key));
@@ -443,19 +406,34 @@ public final class PlayerProfileCache {
         CACHE_GENERATION.incrementAndGet();
         CACHE.clear();
         IN_FLIGHT.clear();
-        SEARCH_IN_FLIGHT.clear();
         LAST_REFRESH_ATTEMPT.clear();
         FAILURES.clear();
+        // Thousands of files can take seconds to delete, so the folder is only renamed here (instant)
+        // and deleted on the disk thread. A folder left over from a closed game goes with the next clear.
         try {
-            if (Files.isDirectory(CACHE_DIRECTORY)) {
-                try (var files = Files.list(CACHE_DIRECTORY)) {
-                    files.filter(Files::isRegularFile).forEach(path -> {
-                        try { Files.deleteIfExists(path); } catch (IOException ignored) {}
-                    });
-                }
-            }
+            Files.move(CACHE_DIRECTORY, CACHE_DIRECTORY.resolveSibling("players-deleted-" + System.nanoTime()));
         } catch (IOException ignored) {
-            // Cache clearing is best-effort if the game directory is temporarily unavailable.
+            // Nothing cached yet, or a file is open; the disk thread then empties the folder itself.
+        }
+        boolean emptyInPlace = Files.isDirectory(CACHE_DIRECTORY);
+        DISK_EXECUTOR.execute(() -> {
+            if (emptyInPlace) deleteFiles(CACHE_DIRECTORY);
+            try (var folders = Files.newDirectoryStream(CACHE_DIRECTORY.getParent(), "players-deleted-*")) {
+                for (Path folder : folders) {
+                    deleteFiles(folder);
+                    Files.deleteIfExists(folder);
+                }
+            } catch (IOException ignored) {
+                // Cache clearing is best-effort if the game directory is temporarily unavailable.
+            }
+        });
+    }
+
+    private static void deleteFiles(Path folder) {
+        try (var files = Files.newDirectoryStream(folder, Files::isRegularFile)) {
+            for (Path file : files) Files.deleteIfExists(file);
+        } catch (IOException ignored) {
+            // Best-effort, as above.
         }
     }
 

@@ -196,16 +196,6 @@ public final class UiTheme {
         }
     }
 
-    /** Grey checkerboard that shows through translucent colors. */
-    public static void checker(GuiGraphics ctx, int x, int y, int w, int h) {
-        for (int cy = 0; cy < h; cy += 4) {
-            for (int cx = 0; cx < w; cx += 4) {
-                int c = ((cx + cy) / 4 & 1) == 0 ? 0xFF9A9EA4 : 0xFF5C6066;
-                ctx.fill(x + cx, y + cy, x + Math.min(w, cx + 4), y + Math.min(h, cy + 4), c);
-            }
-        }
-    }
-
     public static void text(GuiGraphics ctx, Font tr, String s, int x, int y, int color) {
         ctx.drawString(tr, Component.literal(s), x, y, color);
     }

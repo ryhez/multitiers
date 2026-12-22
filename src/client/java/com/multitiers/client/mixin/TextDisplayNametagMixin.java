@@ -1,5 +1,6 @@
 package com.multitiers.client.mixin;
 
+import com.multitiers.client.LogOnce;
 import com.multitiers.client.nametag.NametagTextDecorator;
 //? if >=1.21.2 {
 import net.minecraft.client.renderer.entity.state.TextDisplayEntityRenderState;
@@ -54,8 +55,9 @@ public abstract class TextDisplayNametagMixin {
                             return multitiers$invokeGetLines(text, width + extra);
                         });
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
             // A custom label must never break entity rendering if decoration fails.
+            LogOnce.warn("Adding tiers to a text display", error);
         }
     }
 
@@ -89,8 +91,9 @@ public abstract class TextDisplayNametagMixin {
                     return splitter.split(text, width + extra);
                 });
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
             // A custom label must never break entity rendering if decoration fails.
+            LogOnce.warn("Adding tiers to a text display", error);
         }
         return cached;
     }

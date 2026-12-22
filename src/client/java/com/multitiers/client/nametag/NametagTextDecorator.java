@@ -3,8 +3,10 @@ package com.multitiers.client.nametag;
 import com.multitiers.client.AshfallApi;
 import com.multitiers.client.compat.Compat;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -61,14 +63,15 @@ public final class NametagTextDecorator {
     }
 
     /** Names that can appear in labels: players in the world and the TAB list, refreshed every 250 ms. */
-    private static volatile String[] candidates = new String[0];
+    private static volatile Map<String, String> candidates = Map.of();
     private static volatile long candidatesAt;
 
-    private static String[] candidates(Minecraft client) {
+    /** Lowercase name to real name. */
+    private static Map<String, String> candidates(Minecraft client) {
         long now = System.currentTimeMillis();
         if (now - candidatesAt < 250) return candidates;
         String own = client.player.getName().getString();
-        java.util.Set<String> names = new java.util.LinkedHashSet<>();
+        List<String> names = new ArrayList<>();
         for (AbstractClientPlayer player : client.level.players()) names.add(Compat.accountName(player));
         // Servers that draw their own nametags may hide or disguise the player entity: the TAB list
         // still has the account names.
@@ -77,10 +80,10 @@ public final class NametagTextDecorator {
                 if (entry.getProfile() != null) names.add(Compat.profileName(entry.getProfile()));
             }
         }
-        names.removeIf(name -> name == null || name.equalsIgnoreCase(own) || !AshfallApi.isValidNickname(name));
-        String[] result = names.toArray(String[]::new);
-        // Longest first, so "Steve_2" wins over "Steve" where both would match.
-        java.util.Arrays.sort(result, Comparator.comparingInt(String::length).reversed());
+        Map<String, String> result = new HashMap<>();
+        for (String name : names) {
+            if (AshfallApi.isValidNickname(name) && !name.equalsIgnoreCase(own)) result.putIfAbsent(name.toLowerCase(Locale.ROOT), name);
+        }
         candidates = result;
         candidatesAt = now;
         return result;
@@ -95,26 +98,8 @@ public final class NametagTextDecorator {
         // Small-caps letters fold to ASCII one char for one, so indices in `folded` match `full`.
         String folded = fold(full);
 
-        List<Match> matches = new ArrayList<>();
-        boolean[] occupied = null;
-        for (String name : candidates(client)) {
-            int from = 0;
-            while (from <= folded.length() - name.length()) {
-                int at = indexOfName(folded, name, from);
-                if (at < 0) break;
-                int end = at + name.length();
-                if (occupied == null) occupied = new boolean[folded.length()];
-                boolean overlaps = false;
-                for (int i = at; i < end; i++) if (occupied[i]) { overlaps = true; break; }
-                if (!overlaps) {
-                    for (int i = at; i < end; i++) occupied[i] = true;
-                    matches.add(new Match(at, end, name));
-                }
-                from = end;
-            }
-        }
+        List<Match> matches = findNames(folded, candidates(client));
         if (matches.isEmpty()) return original;
-        matches.sort(Comparator.comparingInt(Match::start));
 
         MutableComponent rebuilt = Component.empty();
         int cursor = 0;
@@ -157,7 +142,20 @@ public final class NametagTextDecorator {
         return original;
     }
 
-    private record Match(int start, int end, String nickname) {}
+    record Match(int start, int end, String nickname) {}
+
+    /** Every whole word that is a known name, in text order: the cost does not grow with the player count. */
+    static List<Match> findNames(String text, Map<String, String> names) {
+        List<Match> matches = new ArrayList<>();
+        for (int i = 0; i < text.length(); i++) {
+            int start = i;
+            while (i < text.length() && nameChar(text.charAt(i))) i++;
+            if (i == start) continue;
+            String name = names.get(text.substring(start, i).toLowerCase(Locale.ROOT));
+            if (name != null) matches.add(new Match(start, i, name));
+        }
+        return matches;
+    }
 
     private static List<Piece> flatten(Component root) {
         List<Piece> out = new ArrayList<>();
@@ -288,17 +286,6 @@ public final class NametagTextDecorator {
             WRAPPED.put(display, wrapped);
         }
         return (T) wrapped.lines();
-    }
-
-    /** Next case-insensitive occurrence of a whole name: no name character directly before or after it. */
-    private static int indexOfName(String text, String needle, int from) {
-        int last = text.length() - needle.length();
-        for (int i = Math.max(0, from); i <= last; i++) {
-            if (text.regionMatches(true, i, needle, 0, needle.length())
-                    && (i == 0 || !nameChar(text.charAt(i - 1)))
-                    && (i + needle.length() == text.length() || !nameChar(text.charAt(i + needle.length())))) return i;
-        }
-        return -1;
     }
 
     private static boolean nameChar(char c) {

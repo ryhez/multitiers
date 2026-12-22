@@ -14,6 +14,7 @@ public final class ConnectingToAshfallScreen extends Screen {
     private String error = "";
     private int ticks;
     private PlayerSearchScreen profileScreen;
+    private int profileLoad;
 
     public ConnectingToAshfallScreen(String nickname) {
         super(Component.literal("Connecting to Ashfall"));
@@ -28,16 +29,14 @@ public final class ConnectingToAshfallScreen extends Screen {
             if (profileScreen == null) {
                 if (minecraft.screen != this) return;
                 profileScreen = new PlayerSearchScreen();
-                profileScreen.setProgressiveLoading(true);
+                profileLoad = profileScreen.beginLoading();
                 minecraft.setScreen(profileScreen);
             }
-            if (minecraft.screen == profileScreen) profileScreen.showPlayer(profile);
+            profileScreen.showPartial(profileLoad, profile);
         })).whenComplete((profile, failure) -> Minecraft.getInstance().execute(() -> {
             if (minecraft == null) return;
-            if (profileScreen != null && minecraft.screen == profileScreen) {
-                profileScreen.setProgressiveLoading(false);
-            }
-            if (failure != null && profileScreen == null && minecraft.screen == this) {
+            if (profileScreen != null) profileScreen.finishLoading(profileLoad, profile, failure);
+            else if (failure != null && minecraft.screen == this) {
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                 error = cause.getMessage() == null ? t("error.connect") : cause.getMessage();
             }

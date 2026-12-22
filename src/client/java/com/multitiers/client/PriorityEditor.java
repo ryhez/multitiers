@@ -317,6 +317,7 @@ final class PriorityEditor {
             for (int i = 1; i < entry.length; i++) allowed.add(entry[i].toLowerCase(Locale.ROOT));
         }
         for (String tierlist : order(c)) {
+            map.keySet().removeIf(key -> key.equalsIgnoreCase(tierlist));
             map.put(tierlist, preset.equals("ALL") || allowed.contains(tierlist.toLowerCase(Locale.ROOT)));
         }
         c.save();
